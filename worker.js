@@ -230,6 +230,12 @@ export default {
       if (!isApi) return env.ASSETS ? env.ASSETS.fetch(req) : text(404, 'Tidak ditemukan');
       await ensureAdmin(env);
       let x;
+      // Ikon file harus dapat ditampilkan di katalog publik tanpa sesi admin.
+      if (m === 'GET' && (x = path.match(/^\\/api\\/file-icon\\/([a-f0-9]{10})$/))) {
+        const f = await q1(env, 'SELECT icon FROM files WHERE id=?', x[1]);
+        if (!f || !f.icon) return text(404, 'Ikon tidak ditemukan');
+        return await sendImage(env, 'i:' + x[1]);
+      }
 
       if (m === 'POST' && path === '/api/admin/login') {
         if ((await peek(env, 'lf:' + ip, 900000)) >= 5) return json(429, { error: 'Terlalu banyak percobaan. Coba lagi 15 menit lagi.' });
@@ -269,9 +275,9 @@ export default {
       if (m === 'POST' && path === '/api/orders') {
         if ((await bump(env, 'o:' + ip, 600000)) > 10) return json(429, { error: 'Terlalu banyak pesanan. Coba lagi beberapa menit lagi.' });
         const b = await readJSON(req); const f = b && await q1(env, 'SELECT * FROM files WHERE id = ? AND visible = 1', String(b.fileId || ''));
-        const buyer = String(b && b.buyer || '').trim().slice(0, 60), contact = String(b && b.contact || '').trim().slice(0, 80);
+        const buyer = 'Pembeli', contact = '';
         if (!f || f.price <= 0) return json(400, { error: 'File tidak tersedia untuk dibeli' });
-        if (!buyer || !contact) return json(400, { error: 'Isi nama dan kontak Anda' });
+        
         // Tidak ada fee/biaya tambahan atau kode nominal. Total = harga file.
         const code = 0, total = f.price;
         const o = { id: rhex(16), file_id: f.id, file_title: f.title, price: f.price, code, total, buyer, contact, status: 'pending', created_at: Date.now(), paid_at: 0, proof: 0, downloads: 0 };
