@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<title>Admin</title>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>BERKASKU Admin</title>
 <style>
 :root{--y:#f97316;--ink:#251306;--bg:#f5f7fb;--s:#fff;--t:#172033;--m:#687386;--l:#e4e9f1;--btn:#172033;--btnt:#fff7ed}
 @media(prefers-color-scheme:dark){:root{--bg:#14110a;--s:#1e1a0e;--t:#f6efd8;--m:#b3a77f;--l:#3a3218;--btn:#ffd43b;--btnt:#1b1500}}
@@ -25,13 +25,39 @@ table{border-collapse:collapse;width:100%;min-width:640px}th,td{text-align:left;
 .tag{font-size:12px;padding:2px 9px;border-radius:99px;background:var(--y);color:var(--ink)}
 #login{max-width:360px;margin:12vh auto}#login input{width:100%;margin:6px 0}
 .msg{color:var(--m);min-height:22px;margin-top:8px}[hidden]{display:none!important}
+
+/* BERKASKU modern dashboard theme */
+:root{--y:#8b5cf6;--ink:#20243a;--bg:#f5f6fb;--s:#fff;--t:#20243a;--m:#788096;--l:#edf0f6;--btn:#7657e8;--btnt:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#f5f6fb;--s:#fff;--t:#20243a;--m:#788096;--l:#edf0f6;--btn:#7657e8;--btnt:#fff}}
+body{background:linear-gradient(135deg,#f7f8fd,#f4f5fb);font-family:Inter,system-ui,sans-serif;color:#20243a}
+header{background:#fff;color:#20243a;height:72px;border-bottom:1px solid #edf0f6;box-shadow:0 3px 18px #28335a0a}
+header b{color:#7956e8;letter-spacing:.2px}
+.wrap{max-width:1500px;padding:24px clamp(14px,3vw,36px)}
+#app{display:grid;grid-template-columns:220px minmax(0,1fr);gap:24px;align-items:start}
+#tabs{display:flex;flex-direction:column;gap:7px;background:#fff;border:1px solid #edf0f6;border-radius:22px;padding:16px;box-shadow:0 8px 30px #28335a0a;position:sticky;top:16px}
+#tabs button{text-align:left;border-radius:13px;padding:12px 14px;background:transparent;color:#515a70;box-shadow:none}
+#tabs button.on{background:linear-gradient(100deg,#6586f5,#c55edc);color:white;box-shadow:0 6px 16px #9470ed40}
+#main{min-width:0}
+.card,.stats div,.box{border:1px solid #edf0f6;border-radius:18px;box-shadow:0 8px 28px #28335a0b}
+.stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.stats div{padding:22px;background:linear-gradient(145deg,#fff,#fcfbff)}
+.stats b{font-size:26px;color:#22263a;margin-bottom:6px}
+.stats span{font-size:13px;color:#788096}
+.card{padding:22px}
+button{border-radius:12px;background:linear-gradient(100deg,#6685f5,#bf5edc);color:#fff}
+button.alt{background:#fff;color:#4d5870;box-shadow:inset 0 0 0 1px #e8eaf2}
+button.on{background:linear-gradient(100deg,#6685f5,#bf5edc);color:#fff;box-shadow:none}
+input,select,textarea{border-radius:11px;background:#fbfcff;border-color:#e7eaf2}
+.tag{background:#fff1d7;color:#a36b00}
+@media(max-width:760px){#app{display:block}#tabs{position:static;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:16px;padding:10px}#tabs button{font-size:13px;padding:10px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.wrap{padding:12px}header{height:60px}}
+@media(max-width:420px){.stats div{padding:13px}.stats b{font-size:20px}}
 </style></head>
 <body>
-<header><b id="hn">Admin</b><span id="who"></span><button class="alt sm" id="out" hidden style="color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)">Sign out</button></header>
+<header><b id="hn">Admin</b><span id="who"></span><button class="alt sm" id="out" hidden style="color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)">Keluar</button></header>
 <div class="wrap">
-<div id="login" class="card"><h2 style="margin-top:0">Admin sign in</h2>
+<div id="login" class="card"><h2 style="margin-top:0">Masuk Admin</h2>
  <input id="em" type="email" placeholder="Email admin" autocomplete="username"><input id="pw" type="password" placeholder="Kata sandi" autocomplete="current-password">
- <button id="lg" style="width:100%;margin-top:8px">Sign in</button><div class="msg" id="lmsg" role="alert"></div></div>
+ <button id="lg" style="width:100%;margin-top:8px">Masuk</button><div class="msg" id="lmsg" role="alert"></div></div>
 <div id="app" hidden>
  <div class="tabs" id="tabs"></div><div id="main"></div>
 </div></div>
@@ -45,7 +71,7 @@ function api(url,o){o=o||{};var f={method:o.method||'GET',headers:{'x-csrf':'1'}
   if(o.json!==undefined){f.method=o.method||'POST';f.headers['content-type']='application/json';f.body=JSON.stringify(o.json)}
   if(o.raw){f.method='POST';f.body=o.raw;for(var k in o.headers||{})f.headers[k]=o.headers[k]}
   return fetch(url,f).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok){if(r.status===401)showLogin();throw new Error(j.error||'Error')}return j})})}
-var tab='overview',timer=null,TABS=[['overview','Overview'],['orders','Orders'],['files','Files'],['settings','Settings']];
+var tab='overview',timer=null,TABS=[['overview','Ringkasan'],['orders','Pesanan'],['files','File Saya'],['settings','Pengaturan']];
 function showLogin(){$('login').hidden=false;$('app').hidden=true;$('out').hidden=true;$('who').textContent=''}
 function showApp(me){$('login').hidden=true;$('app').hidden=false;$('out').hidden=false;$('who').textContent=me.email;go(tab)}
 function go(t){tab=t;clearInterval(timer);var bar=$('tabs');bar.innerHTML='';
@@ -56,7 +82,7 @@ $('pw').addEventListener('keydown',function(e){if(e.key==='Enter')$('lg').click(
 $('out').onclick=function(){api('/api/admin/logout',{method:'POST',json:{}}).then(showLogin)};
 
 function vOverview(m){api('/api/admin/stats').then(function(s){var g=h('div',{class:'stats'});
-  [[money(s.revenue),'Revenue (paid orders)'],[s.paidOrders,'Paid orders'],[s.awaitingConfirm,'Bukti pembayaran masuk'],[s.pending,'Open orders'],[s.files,'Files'],[s.downloads,'Total downloads']]
+  [[money(s.revenue),'Total pendapatan'],[s.paidPesanan,'Pesanan dibayar'],[s.awaitingConfirm,'Menunggu verifikasi'],[s.pending,'Pesanan aktif'],[s.files,'File Saya'],[s.downloads,'Total unduhan']]
   .forEach(function(x){g.appendChild(h('div',{},[h('b',{text:String(x[0])}),h('span',{text:x[1]})]))});m.appendChild(g)}).catch(function(){})}
 
 function vOrders(m){
@@ -73,16 +99,16 @@ function vOrders(m){
   sel.onchange=load;load();timer=setInterval(load,15000)}
 
 function vFiles(m){
-  var f=h('input',{type:'file'}),ti=h('input',{placeholder:'Title (optional)'}),pr=h('input',{type:'number',min:'0',placeholder:'Price in Rupiah (0 = free)',value:'0'}),de=h('input',{placeholder:'Description',style:'width:100%'}),msg=h('div',{class:'msg'});
-  m.appendChild(h('div',{class:'card'},[h('b',{text:'Unggah file baru'}),h('div',{class:'row'},[f,ti,pr]),de,h('div',{class:'row'},[h('button',{text:'Unggah file',on:{click:function(){
-    if(!f.files[0]){msg.textContent='Choose a file first.';return}msg.textContent='Uploading…';var file=f.files[0];
+  var f=h('input',{type:'file'}),ti=h('input',{placeholder:'Title (optional)'}),pr=h('input',{type:'number',min:'0',placeholder:'Harga (Rp, 0 = gratis)',value:'0'}),de=h('input',{placeholder:'Description',style:'width:100%'}),msg=h('div',{class:'msg'});
+  m.appendChild(h('div',{class:'card'},[h('b',{text:'Tambah file digital'}),h('div',{class:'row'},[f,ti,pr]),de,h('div',{class:'row'},[h('button',{text:'Unggah file',on:{click:function(){
+    if(!f.files[0]){msg.textContent='Pilih file terlebih dahulu.';return}msg.textContent='Uploading…';var file=f.files[0];
     api('/api/admin/files',{raw:file,headers:{'x-filename':encodeURIComponent(file.name),'x-title':encodeURIComponent(ti.value),'x-price':pr.value||'0','x-description':encodeURIComponent(de.value)}})
     .then(function(){go('files')}).catch(function(e){msg.textContent=e.message})}}}),msg])]));
   var box=h('div',{class:'box'});m.appendChild(box);
   api('/api/admin/files').then(function(list){var t=h('table',{},[h('thead',{},[h('tr',{},['File / Link','Ikon','Ukuran','Harga','Unduhan','Tampil',''].map(function(x){return h('th',{text:x})}))])]),b=h('tbody');
     list.forEach(function(x){var p=h('input',{type:'number',min:'0',value:String(x.price),style:'width:120px'}),v=h('input',{type:'checkbox'});v.checked=x.visible;
-      var ti=h('input',{value:x.title,style:'width:100%;min-width:140px'}),ic=h('input',{type:'file',accept:'image/png,image/jpeg,image/webp',style:'width:145px'}),share=h('button',{class:'sm alt',text:'Salin link',on:{click:function(){var u=location.origin+'/file/'+x.id;navigator.clipboard.writeText(u).then(function(){alert('Link disalin: '+u)}).catch(function(){prompt('Salin link ini',u)})}}});
-      b.appendChild(h('tr',{},[h('td',{},[ti,h('div',{class:'msg',text:x.name,style:'min-height:0;margin:2px 0 0'}),share]),h('td',{},[ic,h('button',{class:'sm',text:'Upload ikon',on:{click:function(){if(!ic.files[0]){alert('Pilih gambar ikon dulu');return}api('/api/admin/files/'+x.id+'/icon',{raw:ic.files[0],headers:{'x-filename':'icon'}}).then(function(){alert('Ikon diperbarui')}).catch(function(e){alert(e.message)})}}})]),h('td',{text:sz(x.size)}),h('td',{},[p]),h('td',{text:String(x.downloads)}),h('td',{},[v]),
+      var ti=h('input',{value:x.title,style:'width:100%;min-width:140px'}),ic=h('input',{type:'file',accept:'image/png,image/jpeg,image/webp',style:'width:100%;max-width:190px'}),ip=h('img',{alt:'Ikon file',src:x.iconUrl||'',style:'width:38px;height:38px;object-fit:cover;border-radius:10px;display:'+(x.iconUrl?'block':'none')+';margin:0 0 6px'}),ist=h('div',{class:'msg',text:'PNG/JPG/WEBP, maks. 2 MB'}),share=h('button',{class:'sm alt',text:'Salin link',on:{click:function(){var u=location.origin+'/file/'+x.id;navigator.clipboard.writeText(u).then(function(){alert('Link disalin: '+u)}).catch(function(){prompt('Salin link ini',u)})}}});
+      ic.addEventListener('change',function(){var chosen=ic.files&&ic.files[0];if(chosen){ip.src=URL.createObjectURL(chosen);ip.style.display='block';ist.textContent=chosen.name+' • '+sz(chosen.size)}}); b.appendChild(h('tr',{},[h('td',{},[ti,h('div',{class:'msg',text:x.name,style:'min-height:0;margin:2px 0 0'}),share]),h('td',{},[ip,ic,ist,h('button',{class:'sm',text:'Simpan ikon',style:'margin-top:6px',on:{click:function(){var chosen=ic.files&&ic.files[0];if(!chosen){ist.textContent='Pilih gambar ikon terlebih dahulu.';return}if(chosen.size>2*1024*1024){ist.textContent='Ukuran ikon maksimal 2 MB.';return}ist.textContent='Mengunggah ikon…';var btn=this;btn.disabled=true;api('/api/admin/files/'+x.id+'/icon',{raw:chosen,headers:{'x-filename':encodeURIComponent(chosen.name)}}).then(function(r){ip.src=r.iconUrl+'#'+Date.now();ip.style.display='block';ic.value='';ist.textContent='Ikon berhasil disimpan.'}).catch(function(e){ist.textContent='Gagal: '+e.message}).then(function(){btn.disabled=false})}}})]),h('td',{text:sz(x.size)}),h('td',{},[p]),h('td',{text:String(x.downloads)}),h('td',{},[v]),
         h('td',{},[h('button',{class:'sm',text:'Simpan',on:{click:function(){api('/api/admin/files/'+x.id,{method:'PATCH',json:{title:ti.value,price:p.value,visible:v.checked}}).then(function(){alert('Saved')}).catch(function(e){alert(e.message)})}}}),
           h('button',{class:'sm red',text:'Hapus',style:'margin-left:6px',on:{click:function(){if(confirm('Delete "'+x.title+'" permanently?'))api('/api/admin/files/'+x.id,{method:'DELETE'}).then(function(){go('files')})}}})])]))});
     if(!list.length)b.appendChild(h('tr',{},[h('td',{colspan:'7',text:'Belum ada file.'})]));t.appendChild(b);box.appendChild(t)}).catch(function(){})}

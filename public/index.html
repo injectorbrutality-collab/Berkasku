@@ -51,6 +51,25 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:12px 0 16px;f
 .empty{margin:20px 15px;color:var(--mut);text-align:center}
 .steps{margin:12px 0 0;padding-left:20px;line-height:1.7}
 :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+
+/* BERKASKU gradient marketplace refresh */
+:root{--y:#8b70f4;--y2:#7658e8;--ink:#24263b;--mut:#737b91;--bg:#f7f8fc;--tile:#f1eaff;--sh:0 5px 18px rgba(73,68,125,.09)}
+body{background:#f2f4fa;color:#25283d}
+.phone{background:#f7f8fc}
+.top{background:linear-gradient(115deg,#6688f5 0%,#9670ef 52%,#e86fbd 100%);color:#fff}
+.hero{box-shadow:0 10px 28px rgba(76,79,150,.12)}
+.st .c{background:linear-gradient(145deg,#6688f5,#d66cc8);box-shadow:0 5px 16px #9470ed35;color:#fff}
+.tile{background:linear-gradient(135deg,#f0eaff,#fff);border:1px solid #eee8ff;box-shadow:0 5px 16px rgba(76,79,150,.08)}
+.sec h2{color:#24263b}
+.pill,.btn{background:linear-gradient(100deg,#6688f5,#c765d4);color:#fff;box-shadow:0 5px 14px #9670ef35}
+.nav{box-shadow:0 8px 26px rgba(56,59,103,.14);border:1px solid #f0eff8}
+.nav a.on{color:#795de8}
+.item,.card,.fold{box-shadow:0 5px 18px rgba(73,68,125,.08);border:1px solid #f0eff8}
+.fold{background:linear-gradient(145deg,#f3edff,#fff)}
+.search{background:#fff;box-shadow:0 3px 12px rgba(73,68,125,.06)}
+.btn.dark{background:#282943;color:#fff;box-shadow:none}
+.tag{background:#f0eaff;color:#7254db}
+@media(min-width:520px){.phone{box-shadow:0 24px 70px rgba(48,48,95,.16)}}
 </style></head>
 <body><div class="phone">
 <header class="top" id="top"></header>
@@ -194,7 +213,7 @@ function vPes(){
 }
 function vBant(){
   top('Bantuan','Cara membeli di '+SET.siteName,true);
-  $('m').innerHTML='<div class="card"><h2>Cara membeli</h2><ol class="steps"><li>Pilih file dan lihat harganya.</li><li>Isi nama dan kontak, lalu buat pesanan.</li><li>Scan QRIS dan bayar sesuai nominal yang tertera.</li><li>Kirim bukti pembayaran.</li><li>Setelah dikonfirmasi penjual, tombol unduh terbuka.</li></ol><p class="msg" id="hc"></p></div>';
+  $('m').innerHTML='<div class="card"><h2>Cara membeli</h2><ol class="steps"><li>Pilih file dan lihat harganya.</li><li>Isi nama dan kontak, lalu buat pesanan.</li><li>Scan QRIS dan bayar tepat sesuai harga file. Tidak ada biaya tambahan.</li><li>Kirim bukti pembayaran.</li><li>Setelah dikonfirmasi penjual, tombol unduh terbuka.</li></ol><p class="msg" id="hc"></p></div>';
   $('hc').textContent=SET.contact?'Kontak penjual: '+SET.contact:'';
 }
 function route(){
