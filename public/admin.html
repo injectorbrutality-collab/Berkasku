@@ -93,7 +93,7 @@ function vOrders(m){
     list.forEach(function(o){var act=h('td');
       if(o.status!=='paid'){act.appendChild(h('button',{class:'sm',text:'Setujui pembayaran',on:{click:function(){if(confirm('Confirm payment of '+money(o.total)+' from '+o.buyer+'?'))api('/api/admin/orders/'+o.id+'/confirm',{json:{}}).then(load).catch(function(e){alert(e.message)})}}}));
         if(o.status!=='rejected')act.appendChild(h('button',{class:'sm red',text:'Tolak',style:'margin-left:6px',on:{click:function(){api('/api/admin/orders/'+o.id+'/reject',{json:{}}).then(load).catch(function(e){alert(e.message)})}}}))}
-      b.appendChild(h('tr',{},[h('td',{text:date(o.createdAt)}),h('td',{text:o.fileTitle}),h('td',{text:o.buyer+' / '+o.contact}),h('td',{text:money(o.total)}),h('td',{},[h('span',{class:'tag',text:o.state})]),
+      b.appendChild(h('tr',{},[h('td',{text:date(o.createdAt)}),h('td',{text:o.fileTitle}),h('td',{text:o.buyer}),h('td',{text:money(o.total)}),h('td',{},[h('span',{class:'tag',text:o.state})]),
         h('td',{},[o.proof?h('a',{href:'/api/admin/orders/'+o.id+'/proof',target:'_blank',rel:'noopener',text:'View'}):'-']),act]))});
     if(!list.length)b.appendChild(h('tr',{},[h('td',{colspan:'7',text:'No orders.'})]));t.appendChild(b);box.innerHTML='';box.appendChild(t)}).catch(function(){})}
   sel.onchange=load;load();timer=setInterval(load,15000)}
