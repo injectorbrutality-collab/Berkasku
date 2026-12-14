@@ -4,8 +4,8 @@
 <title>Berkasku – Toko File</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-:root{--y:#ffd000;--y2:#f5b800;--ink:#14142b;--mut:#6e6e7a;--bg:#fafafa;--tile:#ffeea0;--sh:0 3px 10px rgba(20,20,43,.13)}
-body{margin:0;background:#ececec;color:var(--ink);font-family:"Plus Jakarta Sans",Poppins,"Segoe UI",system-ui,-apple-system,sans-serif}
+:root{--y:#f97316;--y2:#ea580c;--ink:#172033;--mut:#687386;--bg:#f5f7fb;--tile:#ffedd5;--sh:0 3px 10px rgba(20,20,43,.13)}
+body{margin:0;background:#eef1f6;color:var(--ink);font-family:"Plus Jakarta Sans",Poppins,"Segoe UI",system-ui,-apple-system,sans-serif}
 a{color:inherit;text-decoration:none}[hidden]{display:none!important}
 .phone{max-width:440px;margin:0 auto;min-height:100vh;background:var(--bg);display:flex;flex-direction:column;position:relative}
 @media(min-width:520px){body{padding:24px 0}.phone{min-height:calc(100vh - 48px);border-radius:44px;box-shadow:0 24px 70px rgba(0,0,0,.18);overflow:clip}}
@@ -89,7 +89,7 @@ var CAT={
  Other:g('#f59e0b','<rect x="5" y="6" width="14" height="13" rx="2"/><path d="M5 10h14M12 6v4"/>')
 };
 var LBL={Document:'Dokumen',Image:'Gambar',APK:'APK',Config:'Konfigurasi',Other:'Lainnya'};
-var STATE={pending:'Menunggu pembayaran',proof:'Bukti diterima, menunggu konfirmasi',paid:'Lunas',rejected:'Ditolak',expired:'Kedaluwarsa'};
+var STATE={pending:'Menunggu pembayaran',proof:'Pembayaran sedang diproses',paid:'Pembayaran berhasil',rejected:'Pembayaran tidak berhasil',expired:'Pesanan kedaluwarsa'};
 var FILES=[],SET={siteName:'Berkasku',contact:''},q='',cat='all',sort='new',ot=null;
 function money(n){return n>0?'Rp '+n.toLocaleString('id-ID'):'Gratis'}
 function size(n){return n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB'}
@@ -153,10 +153,10 @@ function vKat(){
 function vFile(id){
   var f=FILES.filter(function(x){return x.id===id})[0];if(!f){location.hash='latest';return}
   top('Detail File',LBL[f.c]||f.c,true);
-  $('m').innerHTML='<div class="card"><div class="row">'+icoHTML(f.c)+'<div><h2 id="fn"></h2><span class="tag">'+esc(LBL[f.c]||f.c)+'</span></div></div><div class="price">'+esc(money(f.p))+'</div>'+
+  $('m').innerHTML='<div class="card"><div class="row">'+(f.icon?'<img src="'+esc(f.icon)+'" alt="Ikon file" style="width:58px;height:58px;object-fit:cover;border-radius:14px">':icoHTML(f.c))+'<div><h2 id="fn"></h2><span class="tag">'+esc(LBL[f.c]||f.c)+'</span></div></div><div class="price">'+esc(money(f.p))+'</div>'+
    '<dl><dt>Ukuran</dt><dd>'+esc(size(f.s))+'</dd><dt>Diunggah</dt><dd>'+esc(ago(f.ts))+'</dd><dt>Diunduh</dt><dd>'+f.d.toLocaleString('id-ID')+'×</dd><dt>Deskripsi</dt><dd id="fd"></dd></dl>'+
-   '<button class="btn" id="buy" type="button"></button><div id="bf" hidden><input class="in" id="bn" placeholder="Nama Anda" maxlength="60" autocomplete="name"><input class="in" id="bc" placeholder="WhatsApp atau email" maxlength="80"><button class="btn dark" id="bgo" type="button">Buat pesanan</button></div><p class="msg" id="be" role="alert"></p></div>';
-  $('fn').textContent=f.title;$('fd').textContent=f.x;
+   '<button class="btn" id="share" type="button">Bagikan file</button><button class="btn" id="buy" type="button"></button><div id="bf" hidden><input class="in" id="bn" placeholder="Nama Anda" maxlength="60" autocomplete="name"><input class="in" id="bc" placeholder="WhatsApp atau email" maxlength="80"><button class="btn dark" id="bgo" type="button">Buat pesanan</button></div><p class="msg" id="be" role="alert"></p></div>';
+  $('fn').textContent=f.title;$('fd').textContent=f.x;$('share').onclick=function(){var u=location.origin+'/file/'+f.id;if(navigator.share)navigator.share({title:f.title,url:u}).catch(function(){});else if(navigator.clipboard)navigator.clipboard.writeText(u).then(function(){alert('Link berhasil disalin')});else prompt('Salin link file',u)};
   var b=$('buy'),bf=$('bf'),er=$('be');
   if(f.p<=0){b.textContent='Unduh gratis';b.onclick=function(){location.href='/free/'+f.id};return}
   b.textContent='Beli dengan QRIS';b.onclick=function(){bf.hidden=false;b.hidden=true;$('bn').focus()};
@@ -180,7 +180,7 @@ function vOrder(id){
       $('ohelp').textContent=o.contact?'Butuh bantuan? Hubungi: '+o.contact:'';
       if(o.state==='paid'){$('oleft').textContent='Sisa unduhan: '+o.downloadsLeft+'×';$('odl').disabled=o.downloadsLeft<1;$('odl').onclick=function(){location.href='/download/'+id;setTimeout(tick,1500)}}
       $('opg').onclick=function(){var f=$('opf').files[0],m=$('omsg');if(!f){m.textContent='Pilih tangkapan layar pembayaran dulu.';return}m.textContent='Mengirim…';
-        fetch('/api/orders/'+id+'/proof',{method:'POST',headers:{'x-filename':'proof'},body:f}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'Unggahan gagal');m.textContent='Bukti terkirim. Pembayaran segera dikonfirmasi.';tick()})}).catch(function(e){m.textContent=e.message})};
+        fetch('/api/orders/'+id+'/proof',{method:'POST',headers:{'x-filename':'proof'},body:f}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'Unggahan gagal');m.textContent='Bukti pembayaran berhasil dikirim. Status akan diperbarui setelah pemeriksaan.';tick()})}).catch(function(e){m.textContent=e.message})};
       if(open)ot=setTimeout(tick,8000);
     }).catch(function(){$('oname').textContent='Pesanan tidak ditemukan';$('ost').textContent=''});
   })();
@@ -204,7 +204,7 @@ function route(){
   nav(on);window.scrollTo(0,0);
 }
 window.addEventListener('hashchange',route);
-function load(){return fetch('/api/files').then(function(r){return r.json()}).then(function(a){FILES=a.map(function(f){return{id:f.id,n:f.name,title:f.title||f.name,p:f.price,c:f.category,s:f.size,d:f.downloads,ts:f.createdAt,x:f.description||'Tidak ada deskripsi.'}})}).catch(function(){FILES=[]})}
-api('/api/settings').then(function(s){SET=s;document.title=s.siteName+' – Toko File'}).catch(function(){}).then(load).then(route);
+function load(){return fetch('/api/files').then(function(r){return r.json()}).then(function(a){FILES=a.map(function(f){return{id:f.id,n:f.name,title:f.title||f.name,p:f.price,c:f.category,s:f.size,d:f.downloads,ts:f.createdAt,x:f.description||'Tidak ada deskripsi.',icon:f.iconUrl}})}).catch(function(){FILES=[]})}
+api('/api/settings').then(function(s){SET=s;document.title=s.siteName+' – Toko File'}).catch(function(){}).then(load).then(function(){var shared=new URLSearchParams(location.search).get('file');if(shared)location.hash='file-'+shared;route()});
 })();
 </script></body></html>
