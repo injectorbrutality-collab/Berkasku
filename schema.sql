@@ -1,7 +1,7 @@
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 INSERT OR IGNORE INTO settings (key, value) VALUES
   ('siteName', 'Berkasku'),
-  ('payNote', 'Scan kode QRIS, bayar sesuai nominal yang tertera (termasuk 3 digit terakhir), lalu unggah bukti pembayaran.'),
+  ('payNote', 'Scan QRIS dan bayar tepat sesuai harga file. Tidak ada biaya tambahan.'),
   ('contact', ''),
   ('qris', '0'),
   ('qrisV', '0');

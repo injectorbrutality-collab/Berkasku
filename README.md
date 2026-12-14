@@ -38,7 +38,7 @@ Bawaan: `injectorbrutality@gmail.com` / `admin123` bila ADMIN_PASSWORD tidak dii
 ## Alur
 1. Admin > Settings: unggah gambar QRIS, isi petunjuk bayar dan kontak.
 2. Admin > Files: unggah file dan harga (0 = gratis).
-3. Pembeli: pilih file > isi nama dan kontak > bayar QRIS sesuai nominal unik > unggah bukti.
+3. Pembeli: pilih file > isi nama dan kontak > bayar QRIS tepat sesuai harga file (tanpa fee/biaya tambahan) > unggah bukti.
 4. Admin > Orders: cek bukti dan mutasi rekening/e-wallet, lalu Confirm paid. Unduhan terbuka (maks 5x per order).
 
 QRIS statis tidak terverifikasi otomatis. Cocokkan nominal sebelum konfirmasi.
@@ -71,3 +71,4 @@ Jalankan `migration-0002.sql` sekali melalui D1 > Console. Jangan jalankan ulang
 5. Tombol Telegram hanya mengubah status pesanan. Tetap periksa bukti transfer terlebih dahulu sebelum menekan Setujui.
 
 Push notification layar HP belum diaktifkan dalam build ini. Itu memerlukan service worker, kunci VAPID, penyimpanan subscription, dan endpoint push; jangan menjanjikan notifikasi layar kunci sampai komponen tersebut dikonfigurasi dan diuji. Website dapat ditambahkan ke layar utama sebagai PWA pada tahap berikutnya.
+\n\n## Revisi desain dan pembayaran\n- UI marketplace diperbarui dengan gradasi biru-ungu-pink dan tampilan mobile yang lebih bersih.\n- Pembayaran baru tidak menambahkan kode unik, fee, atau biaya layanan: total = harga file.\n- Upload ikon file dilengkapi preview, validasi ukuran 2 MiB, dan pesan status upload.\n

@@ -272,9 +272,8 @@ export default {
         const buyer = String(b && b.buyer || '').trim().slice(0, 60), contact = String(b && b.contact || '').trim().slice(0, 80);
         if (!f || f.price <= 0) return json(400, { error: 'File tidak tersedia untuk dibeli' });
         if (!buyer || !contact) return json(400, { error: 'Isi nama dan kontak Anda' });
-        let code, total, tries = 0;
-        do { code = 1 + crypto.getRandomValues(new Uint32Array(1))[0] % 999; total = f.price + code; tries++; }
-        while (tries < 50 && await q1(env, "SELECT 1 FROM orders WHERE status = 'pending' AND total = ?", total));
+        // Tidak ada fee/biaya tambahan atau kode nominal. Total = harga file.
+        const code = 0, total = f.price;
         const o = { id: rhex(16), file_id: f.id, file_title: f.title, price: f.price, code, total, buyer, contact, status: 'pending', created_at: Date.now(), paid_at: 0, proof: 0, downloads: 0 };
         await qr(env, 'INSERT INTO orders (id,file_id,file_title,price,code,total,buyer,contact,status,created_at) VALUES (?,?,?,?,?,?,?,?,?,?)',
           o.id, o.file_id, o.file_title, o.price, o.code, o.total, o.buyer, o.contact, o.status, o.created_at);
