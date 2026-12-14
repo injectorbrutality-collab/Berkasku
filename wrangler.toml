@@ -1,0 +1,26 @@
+name = "berkasku"
+main = "worker.js"
+compatibility_date = "2025-06-01"
+
+# Situs dan dashboard (folder public/) dilayani langsung oleh Cloudflare.
+# Hanya jalur di bawah ini yang menjalankan worker.
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*", "/download/*", "/free/*"]
+
+# Database: file, order, pengaturan, akun admin
+[[d1_databases]]
+binding = "DB"
+database_name = "berkasku"
+database_id = "GANTI_DENGAN_ID_D1"
+
+# KV: isi file (potongan), bukti bayar, gambar QRIS, sesi admin, pembatas laju
+[[kv_namespaces]]
+binding = "KV"
+id = "GANTI_DENGAN_ID_KV"
+
+[vars]
+MAX_MB = "100"
+ORDER_EXPIRY_MIN = "120"
+MAX_DOWNLOADS = "5"
