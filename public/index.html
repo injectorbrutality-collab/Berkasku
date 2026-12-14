@@ -125,9 +125,9 @@ function nav(on){
   var L=[['home','Beranda','home'],['latest','File','file'],['kategori','Kategori','folderN'],['pesanan','Pesanan','key'],['bantuan','Bantuan','gear']];
   $('nav').innerHTML=L.map(function(x){return '<a href="#'+x[0]+'" class="'+(x[0]===on?'on':'')+'">'+I[x[2]]+'<span>'+x[1]+'</span></a>'}).join('');
 }
-function icoHTML(c){var k=CAT[c]||CAT.Other;return '<span class="ico" style="background:'+k.bg+'">'+k.svg+'</span>'}
+function icoHTML(c,u){var k=CAT[c]||CAT.Other;if(u)return '<span class="ico" style="background:'+k.bg+';overflow:hidden"><img src="'+esc(u)+'" alt="" style="width:100%;height:100%;object-fit:cover"></span>';return '<span class="ico" style="background:'+k.bg+'">'+k.svg+'</span>'}
 function item(f){
-  return '<a class="item" href="#file-'+f.id+'">'+icoHTML(f.c)+'<span class="mid"><b>'+esc(f.title)+'</b><small>'+I.lockS+esc(LBL[f.c]||f.c)+' • '+esc(money(f.p))+I.lockS+'</small></span><span class="dots">'+I.dots+'</span></a>';
+  return '<a class="item" href="#file-'+f.id+'">'+icoHTML(f.c,f.icon)+'<span class="mid"><b>'+esc(f.title)+'</b><small>'+I.lockS+esc(LBL[f.c]||f.c)+' • '+esc(money(f.p))+I.lockS+'</small></span><span class="dots">'+I.dots+'</span></a>';
 }
 function list(arr){return arr.length?arr.map(item).join(''):'<p class="empty">Tidak ada file yang cocok.</p>'}
 function match(f){return f.title.toLowerCase().indexOf(q.toLowerCase())>-1||f.n.toLowerCase().indexOf(q.toLowerCase())>-1}
@@ -212,7 +212,7 @@ function vPes(){
 }
 function vBant(){
   top('Bantuan','Cara membeli di '+SET.siteName,true);
-  $('m').innerHTML='<div class="card"><h2>Cara membeli</h2><ol class="steps"><li>Pilih file dan lihat harganya.</li><li>Isi nama dan kontak, lalu buat pesanan.</li><li>Scan QRIS dan bayar tepat sesuai harga file. Tidak ada biaya tambahan.</li><li>Kirim bukti pembayaran.</li><li>Setelah dikonfirmasi penjual, tombol unduh terbuka.</li></ol><p class="msg" id="hc"></p></div>';
+  $('m').innerHTML='<div class="card"><h2>Cara membeli</h2><ol class="steps"><li>Pilih file dan lihat harganya.</li><li>Tekan Beli dengan QRIS, lalu Buat pesanan (tanpa isi data).</li><li>Scan QRIS dan bayar tepat sesuai harga file. Tidak ada biaya tambahan.</li><li>Kirim bukti pembayaran.</li><li>Setelah dikonfirmasi penjual, tombol unduh terbuka.</li></ol><p class="msg" id="hc"></p></div>';
   $('hc').textContent=SET.contact?'Kontak penjual: '+SET.contact:'';
 }
 function route(){
