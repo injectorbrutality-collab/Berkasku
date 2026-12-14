@@ -1,1 +1,102 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Admin</title>
+<style>
+:root{--y:#f6c000;--ink:#1b1500;--bg:#fffaf0;--s:#fff;--t:#241c05;--m:#6b5d33;--l:#eadfb8;--btn:#1b1500;--btnt:#ffd43b}
+@media(prefers-color-scheme:dark){:root{--bg:#14110a;--s:#1e1a0e;--t:#f6efd8;--m:#b3a77f;--l:#3a3218;--btn:#ffd43b;--btnt:#1b1500}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:15px/1.5 system-ui,sans-serif}
+header{background:var(--y);color:var(--ink);padding:0 20px;display:flex;align-items:center;gap:16px;height:56px}
+header b{font-size:18px;margin-right:auto}
+.wrap{max-width:1040px;margin:0 auto;padding:20px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+button,.b{background:var(--btn);color:var(--btnt);border:0;border-radius:8px;padding:8px 14px;font:600 14px system-ui,sans-serif;cursor:pointer}
+button.alt{background:transparent;color:var(--t);box-shadow:inset 0 0 0 1px var(--l)}
+button.on{background:var(--y);color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+button.sm{padding:4px 10px;font-size:13px}button.red{background:#b3261e;color:#fff}
+input,select,textarea{border:1px solid var(--l);border-radius:8px;padding:8px 10px;background:var(--s);color:var(--t);font:inherit;max-width:100%}
+.card{background:var(--s);border:1px solid var(--l);border-radius:12px;padding:18px;margin-bottom:16px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.stats div{background:var(--s);border:1px solid var(--l);border-radius:12px;padding:16px}.stats b{display:block;font-size:24px}.stats span{color:var(--m)}
+.box{overflow-x:auto;background:var(--s);border:1px solid var(--l);border-radius:12px}
+table{border-collapse:collapse;width:100%;min-width:640px}th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--l);vertical-align:top}th{color:var(--m);font-size:13px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0}label{display:block;color:var(--m);font-size:13px;margin-top:10px}
+.tag{font-size:12px;padding:2px 9px;border-radius:99px;background:var(--y);color:var(--ink)}
+#login{max-width:360px;margin:12vh auto}#login input{width:100%;margin:6px 0}
+.msg{color:var(--m);min-height:22px;margin-top:8px}[hidden]{display:none!important}
+</style></head>
+<body>
+<header><b id="hn">Admin</b><span id="who"></span><button class="alt sm" id="out" hidden style="color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)">Sign out</button></header>
+<div class="wrap">
+<div id="login" class="card"><h2 style="margin-top:0">Admin sign in</h2>
+ <input id="em" type="email" placeholder="Email" autocomplete="username"><input id="pw" type="password" placeholder="Password" autocomplete="current-password">
+ <button id="lg" style="width:100%;margin-top:8px">Sign in</button><div class="msg" id="lmsg" role="alert"></div></div>
+<div id="app" hidden>
+ <div class="tabs" id="tabs"></div><div id="main"></div>
+</div></div>
+<script>
+var $=function(i){return document.getElementById(i)};
+function h(t,a,k){var e=document.createElement(t);a=a||{};for(var n in a){if(n==='text')e.textContent=a[n];else if(n==='on')for(var v in a.on)e.addEventListener(v,a.on[v]);else e.setAttribute(n,a[n])}(k||[]).forEach(function(c){e.appendChild(typeof c==='string'?document.createTextNode(c):c)});return e}
+function money(n){return 'Rp '+Number(n).toLocaleString('id-ID')}
+function date(t){return new Date(t).toLocaleString('en-GB',{dateStyle:'short',timeStyle:'short'})}
+function sz(n){return n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB'}
+function api(url,o){o=o||{};var f={method:o.method||'GET',headers:{'x-csrf':'1'},credentials:'same-origin'};
+  if(o.json!==undefined){f.method=o.method||'POST';f.headers['content-type']='application/json';f.body=JSON.stringify(o.json)}
+  if(o.raw){f.method='POST';f.body=o.raw;for(var k in o.headers||{})f.headers[k]=o.headers[k]}
+  return fetch(url,f).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok){if(r.status===401)showLogin();throw new Error(j.error||'Error')}return j})})}
+var tab='overview',timer=null,TABS=[['overview','Overview'],['orders','Orders'],['files','Files'],['settings','Settings']];
+function showLogin(){$('login').hidden=false;$('app').hidden=true;$('out').hidden=true;$('who').textContent=''}
+function showApp(me){$('login').hidden=true;$('app').hidden=false;$('out').hidden=false;$('who').textContent=me.email;go(tab)}
+function go(t){tab=t;clearInterval(timer);var bar=$('tabs');bar.innerHTML='';
+  TABS.forEach(function(x){bar.appendChild(h('button',{text:x[1],class:x[0]===t?'on':'alt',on:{click:function(){go(x[0])}}}))});
+  var m=$('main');m.innerHTML='';({overview:vOverview,orders:vOrders,files:vFiles,settings:vSettings})[t](m)}
+$('lg').onclick=function(){api('/api/admin/login',{json:{email:$('em').value,password:$('pw').value}}).then(function(){$('pw').value='';$('lmsg').textContent='';return api('/api/admin/me')}).then(showApp).catch(function(e){$('lmsg').textContent=e.message})};
+$('pw').addEventListener('keydown',function(e){if(e.key==='Enter')$('lg').click()});
+$('out').onclick=function(){api('/api/admin/logout',{method:'POST',json:{}}).then(showLogin)};
 
+function vOverview(m){api('/api/admin/stats').then(function(s){var g=h('div',{class:'stats'});
+  [[money(s.revenue),'Revenue (paid orders)'],[s.paidOrders,'Paid orders'],[s.awaitingConfirm,'Awaiting your confirmation'],[s.pending,'Open orders'],[s.files,'Files'],[s.downloads,'Total downloads']]
+  .forEach(function(x){g.appendChild(h('div',{},[h('b',{text:String(x[0])}),h('span',{text:x[1]})]))});m.appendChild(g)}).catch(function(){})}
+
+function vOrders(m){
+  var sel=h('select',{},[['','All'],['proof','Proof sent'],['pending','Waiting'],['paid','Paid'],['rejected','Rejected'],['expired','Expired']].map(function(o){return h('option',{value:o[0],text:o[1]})}));
+  var box=h('div',{class:'box'});m.appendChild(h('div',{class:'row'},[h('span',{text:'Status:'}),sel]));m.appendChild(box);
+  function load(){api('/api/admin/orders?status='+sel.value).then(function(list){
+    var t=h('table',{},[h('thead',{},[h('tr',{},['Date','File','Buyer','Total to pay','Status','Proof',''].map(function(x){return h('th',{text:x})}))])]),b=h('tbody');
+    list.forEach(function(o){var act=h('td');
+      if(o.status!=='paid'){act.appendChild(h('button',{class:'sm',text:'Confirm paid',on:{click:function(){if(confirm('Confirm payment of '+money(o.total)+' from '+o.buyer+'?'))api('/api/admin/orders/'+o.id+'/confirm',{json:{}}).then(load).catch(function(e){alert(e.message)})}}}));
+        if(o.status!=='rejected')act.appendChild(h('button',{class:'sm red',text:'Reject',style:'margin-left:6px',on:{click:function(){api('/api/admin/orders/'+o.id+'/reject',{json:{}}).then(load).catch(function(e){alert(e.message)})}}}))}
+      b.appendChild(h('tr',{},[h('td',{text:date(o.createdAt)}),h('td',{text:o.fileTitle}),h('td',{text:o.buyer+' / '+o.contact}),h('td',{text:money(o.total)}),h('td',{},[h('span',{class:'tag',text:o.state})]),
+        h('td',{},[o.proof?h('a',{href:'/api/admin/orders/'+o.id+'/proof',target:'_blank',rel:'noopener',text:'View'}):'-']),act]))});
+    if(!list.length)b.appendChild(h('tr',{},[h('td',{colspan:'7',text:'No orders.'})]));t.appendChild(b);box.innerHTML='';box.appendChild(t)}).catch(function(){})}
+  sel.onchange=load;load();timer=setInterval(load,15000)}
+
+function vFiles(m){
+  var f=h('input',{type:'file'}),ti=h('input',{placeholder:'Title (optional)'}),pr=h('input',{type:'number',min:'0',placeholder:'Price in Rupiah (0 = free)',value:'0'}),de=h('input',{placeholder:'Description',style:'width:100%'}),msg=h('div',{class:'msg'});
+  m.appendChild(h('div',{class:'card'},[h('b',{text:'Upload a file'}),h('div',{class:'row'},[f,ti,pr]),de,h('div',{class:'row'},[h('button',{text:'Upload',on:{click:function(){
+    if(!f.files[0]){msg.textContent='Choose a file first.';return}msg.textContent='Uploading…';var file=f.files[0];
+    api('/api/admin/files',{raw:file,headers:{'x-filename':encodeURIComponent(file.name),'x-title':encodeURIComponent(ti.value),'x-price':pr.value||'0','x-description':encodeURIComponent(de.value)}})
+    .then(function(){go('files')}).catch(function(e){msg.textContent=e.message})}}}),msg])]));
+  var box=h('div',{class:'box'});m.appendChild(box);
+  api('/api/admin/files').then(function(list){var t=h('table',{},[h('thead',{},[h('tr',{},['Title','Size','Price','Downloads','Visible',''].map(function(x){return h('th',{text:x})}))])]),b=h('tbody');
+    list.forEach(function(x){var p=h('input',{type:'number',min:'0',value:String(x.price),style:'width:120px'}),v=h('input',{type:'checkbox'});v.checked=x.visible;
+      var ti=h('input',{value:x.title,style:'width:100%;min-width:160px'});
+      b.appendChild(h('tr',{},[h('td',{},[ti,h('div',{class:'msg',text:x.name,style:'min-height:0;margin:2px 0 0'})]),h('td',{text:sz(x.size)}),h('td',{},[p]),h('td',{text:String(x.downloads)}),h('td',{},[v]),
+        h('td',{},[h('button',{class:'sm',text:'Save',on:{click:function(){api('/api/admin/files/'+x.id,{method:'PATCH',json:{title:ti.value,price:p.value,visible:v.checked}}).then(function(){alert('Saved')}).catch(function(e){alert(e.message)})}}}),
+          h('button',{class:'sm red',text:'Delete',style:'margin-left:6px',on:{click:function(){if(confirm('Delete "'+x.title+'" permanently?'))api('/api/admin/files/'+x.id,{method:'DELETE'}).then(function(){go('files')})}}})])]))});
+    if(!list.length)b.appendChild(h('tr',{},[h('td',{colspan:'6',text:'No files yet.'})]));t.appendChild(b);box.appendChild(t)}).catch(function(){})}
+
+function vSettings(m){
+  api('/api/admin/settings').then(function(s){
+    var qimg=h('img',{alt:'QRIS',style:'max-width:240px;display:block;margin:10px 0;background:#fff;border-radius:8px'}),qf=h('input',{type:'file',accept:'image/png,image/jpeg,image/webp'}),qm=h('div',{class:'msg'});
+    if(s.qris)qimg.src='/api/qris?'+s.qrisV;else qimg.hidden=true;
+    m.appendChild(h('div',{class:'card'},[h('b',{text:'QRIS image'}),h('p',{class:'msg',text:'Upload your merchant QRIS. Buyers see it on the payment page.'}),qimg,h('div',{class:'row'},[qf,h('button',{text:'Upload QRIS',on:{click:function(){
+      var f=qf.files[0];if(!f){qm.textContent='Choose an image first.';return}
+      api('/api/admin/qris',{raw:f,headers:{'x-filename':'qris'}}).then(function(r){qimg.src='/api/qris?'+r.qrisV;qimg.hidden=false;qm.textContent='QRIS updated.'}).catch(function(e){qm.textContent=e.message})}}})]),qm]));
+    var sn=h('input',{value:s.siteName}),pn=h('textarea',{rows:'3',style:'width:100%',text:s.payNote}),ct=h('input',{value:s.contact,placeholder:'e.g. WhatsApp 08xx or email',style:'width:100%'}),sm=h('div',{class:'msg'});
+    m.appendChild(h('div',{class:'card'},[h('b',{text:'Site'}),h('label',{text:'Site name'}),sn,h('label',{text:'Payment instructions shown to buyers'}),pn,h('label',{text:'Support contact shown to buyers'}),ct,
+      h('div',{class:'row'},[h('button',{text:'Save',on:{click:function(){api('/api/admin/settings',{method:'PUT',json:{siteName:sn.value,payNote:pn.value,contact:ct.value}}).then(function(){sm.textContent='Saved.'}).catch(function(e){sm.textContent=e.message})}}}),sm])]));
+    var c=h('input',{type:'password',placeholder:'Current password',autocomplete:'current-password'}),n=h('input',{type:'password',placeholder:'New password (min 8 characters)',autocomplete:'new-password'}),pm=h('div',{class:'msg'});
+    m.appendChild(h('div',{class:'card'},[h('b',{text:'Change password'}),h('div',{class:'row'},[c,n,h('button',{text:'Change',on:{click:function(){api('/api/admin/password',{json:{current:c.value,next:n.value}}).then(function(){c.value=n.value='';pm.textContent='Password changed.'}).catch(function(e){pm.textContent=e.message})}}})]),pm]))
+  }).catch(function(){})}
+api('/api/admin/me').then(showApp).catch(showLogin);
+</script></body></html>
