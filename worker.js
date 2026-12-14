@@ -35,9 +35,30 @@ const qa = async (env, sql, ...a) => (await env.DB.prepare(sql).bind(...a).all()
 const qr = (env, sql, ...a) => env.DB.prepare(sql).bind(...a).run();
 async function settings(env) { const o = {}; for (const r of await qa(env, 'SELECT key, value FROM settings')) o[r.key] = r.value; return o; }
 const setSetting = (env, k, v) => qr(env, 'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', k, String(v));
+let schemaReady = false;
+async function ensureSchema(env) { // membuat tabel/kolom yang belum ada, aman dijalankan berulang
+  if (schemaReady) return;
+  const st = [
+    'CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
+    'CREATE TABLE IF NOT EXISTS admin (id INTEGER PRIMARY KEY CHECK (id = 1), email TEXT NOT NULL, salt TEXT NOT NULL, hash TEXT NOT NULL)',
+    "CREATE TABLE IF NOT EXISTS files (id TEXT PRIMARY KEY, title TEXT NOT NULL, name TEXT NOT NULL, category TEXT NOT NULL, size INTEGER NOT NULL, chunks INTEGER NOT NULL, price INTEGER NOT NULL DEFAULT 0, downloads INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, description TEXT NOT NULL DEFAULT '', visible INTEGER NOT NULL DEFAULT 1, icon INTEGER)",
+    "CREATE TABLE IF NOT EXISTS orders (id TEXT PRIMARY KEY, file_id TEXT NOT NULL, file_title TEXT NOT NULL, price INTEGER NOT NULL, code INTEGER NOT NULL, total INTEGER NOT NULL, buyer TEXT NOT NULL, contact TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', created_at INTEGER NOT NULL, paid_at INTEGER NOT NULL DEFAULT 0, proof INTEGER NOT NULL DEFAULT 0, downloads INTEGER NOT NULL DEFAULT 0)",
+    'CREATE INDEX IF NOT EXISTS idx_orders_status ON orders (status, total)',
+    'CREATE INDEX IF NOT EXISTS idx_orders_created ON orders (created_at)'
+  ];
+  for (const sql of st) await env.DB.prepare(sql).run();
+  const cols = (await qa(env, 'PRAGMA table_info(files)')).map(c => c.name);
+  if (!cols.includes('icon')) await env.DB.prepare('ALTER TABLE files ADD COLUMN icon INTEGER').run();
+  if (!cols.includes('visible')) await env.DB.prepare('ALTER TABLE files ADD COLUMN visible INTEGER NOT NULL DEFAULT 1').run();
+  if (!cols.includes('description')) await env.DB.prepare("ALTER TABLE files ADD COLUMN description TEXT NOT NULL DEFAULT ''").run();
+  const defs = { siteName: 'Berkasku', payNote: 'Scan QRIS dan bayar tepat sesuai harga file. Tidak ada biaya tambahan.', contact: '', qris: '0', qrisV: '0' };
+  for (const k in defs) await env.DB.prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)').bind(k, defs[k]).run();
+  schemaReady = true;
+}
 let adminReady = false;
 async function ensureAdmin(env) {
   if (adminReady) return;
+  await ensureSchema(env);
   if (!(await q1(env, 'SELECT id FROM admin WHERE id = 1'))) {
     const salt = rhex(16);
     await qr(env, 'INSERT OR IGNORE INTO admin (id, email, salt, hash) VALUES (1, ?, ?, ?)',
@@ -110,10 +131,10 @@ function fileStream(env, f) {
 }
 const sendFile = (env, f) => new Response(fileStream(env, f), { headers: { 'Content-Type': 'application/octet-stream', 'Content-Length': String(f.size),
   'Content-Disposition': "attachment; filename*=UTF-8''" + encodeURIComponent(f.name), 'Cache-Control': 'private, no-store', ...SEC } });
-async function sendImage(env, key) {
+async function sendImage(env, key, cache) {
   const r = await env.KV.getWithMetadata(key, { type: 'arrayBuffer' });
   if (!r.value) return text(404, 'Tidak ditemukan');
-  return new Response(r.value, { headers: { 'Content-Type': (r.metadata && r.metadata.ct) || 'application/octet-stream', 'Cache-Control': 'no-store', ...SEC } });
+  return new Response(r.value, { headers: { 'Content-Type': (r.metadata && r.metadata.ct) || 'application/octet-stream', 'Cache-Control': cache || 'no-store', ...SEC } });
 }
 async function telegram(env, method, payload) {
   if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) return;
@@ -226,16 +247,10 @@ export default {
   async fetch(req, env) {
     const url = new URL(req.url), path = url.pathname, m = req.method, ip = req.headers.get('cf-connecting-ip') || 'unknown';
     try {
-      const isApi = path.startsWith('/api/') || path.startsWith('/download/') || path.startsWith('/free/');
+      const isApi = path.startsWith('/api/') || path.startsWith('/download/') || path.startsWith('/free/') || path.startsWith('/file/');
       if (!isApi) return env.ASSETS ? env.ASSETS.fetch(req) : text(404, 'Tidak ditemukan');
       await ensureAdmin(env);
       let x;
-      // Ikon file harus dapat ditampilkan di katalog publik tanpa sesi admin.
-      if (m === 'GET' && (x = path.match(/^\\/api\\/file-icon\\/([a-f0-9]{10})$/))) {
-        const f = await q1(env, 'SELECT icon FROM files WHERE id=?', x[1]);
-        if (!f || !f.icon) return text(404, 'Ikon tidak ditemukan');
-        return await sendImage(env, 'i:' + x[1]);
-      }
 
       if (m === 'POST' && path === '/api/admin/login') {
         if ((await peek(env, 'lf:' + ip, 900000)) >= 5) return json(429, { error: 'Terlalu banyak percobaan. Coba lagi 15 menit lagi.' });
@@ -259,7 +274,7 @@ export default {
         }
         return json(200,{ok:true});
       }
-      if (m === 'GET' && (x = path.match(/^\/api\/file-icon\/([a-f0-9]{10})$/))) return sendImage(env,'i:'+x[1]);
+      if (m === 'GET' && (x = path.match(/^\/api\/file-icon\/([a-f0-9]{10})$/))) { const ic = await q1(env, 'SELECT icon FROM files WHERE id=?', x[1]); return ic && ic.icon ? sendImage(env, 'i:' + x[1], 'public, max-age=86400') : text(404, 'Ikon tidak ditemukan'); }
       if (m === 'GET' && (x = path.match(/^\/file\/([a-f0-9]{10})$/))) return Response.redirect(new URL('/?file='+x[1]+'#file-'+x[1],url),302);
       if (path.startsWith('/api/admin/')) {
         const c = /(?:^|; )sid=([a-f0-9]{48})/.exec(req.headers.get('cookie') || '');
@@ -293,7 +308,7 @@ export default {
           if ((await bump(env, 'p:' + ip, 600000)) > 20) return json(429, { error: 'Terlalu banyak unggahan' });
           const r = await putImage(env, req, 'p:' + o.id, 3 * 1048576); if (r.err) return r.err;
           await qr(env, 'UPDATE orders SET proof = 1 WHERE id = ?', o.id);
-          await telegramOrder(env, o);
+          try { await telegramOrder(env, o); } catch (e) { console.error('Telegram gagal', e); }
           return json(200, orderView({ ...o, proof: 1 }, await settings(env), env));
         }
       }
