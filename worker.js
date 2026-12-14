@@ -56,7 +56,7 @@ const peek = async (env, key, win) => parseInt(await env.KV.get(`rl:${key}:${Mat
 // ---------- views ----------
 const EXP = env => num(env.ORDER_EXPIRY_MIN, 120) * 60000;
 const MAXDL = env => num(env.MAX_DOWNLOADS, 5);
-const fileView = f => ({ id: f.id, title: f.title, name: f.name, category: f.category, size: f.size, price: f.price, downloads: f.downloads, createdAt: f.created_at, description: f.description });
+const fileView = f => ({ id: f.id, title: f.title, name: f.name, category: f.category, size: f.size, price: f.price, downloads: f.downloads, createdAt: f.created_at, description: f.description, iconUrl: f.icon ? `/api/file-icon/${f.id}?v=${f.icon}` : null, shareUrl: `/file/${f.id}` });
 const state = (o, env) => o.status === 'pending' ? (o.proof ? 'proof' : (Date.now() > o.created_at + EXP(env) ? 'expired' : 'pending')) : o.status;
 const orderView = (o, s, env) => ({ id: o.id, fileTitle: o.file_title, price: o.price, total: o.total, state: state(o, env), createdAt: o.created_at,
   downloadsLeft: Math.max(0, MAXDL(env) - o.downloads), payNote: s.payNote, contact: s.contact, hasQris: s.qris === '1', qrisV: num(s.qrisV, 0) });
@@ -115,6 +115,15 @@ async function sendImage(env, key) {
   if (!r.value) return text(404, 'Tidak ditemukan');
   return new Response(r.value, { headers: { 'Content-Type': (r.metadata && r.metadata.ct) || 'application/octet-stream', 'Cache-Control': 'no-store', ...SEC } });
 }
+async function telegram(env, method, payload) {
+  if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) return;
+  const r = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/${method}`, { method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify(payload) });
+  if (!r.ok) console.error('Telegram API error', r.status);
+}
+async function telegramOrder(env, o) {
+  const msg = `BERKASKU • PESANAN BARU\nID: ${o.id}\nProduk: ${o.file_title}\nPembeli: ${o.buyer}\nKontak: ${o.contact}\nTotal: Rp ${Number(o.total).toLocaleString('id-ID')}\n\nPeriksa bukti pembayaran di dashboard sebelum menyetujui.`;
+  await telegram(env, 'sendMessage', { chat_id:env.TELEGRAM_CHAT_ID, text:msg, reply_markup:{inline_keyboard:[[{text:'Setujui pembayaran',callback_data:`bk:ok:${o.id}`},{text:'Tolak',callback_data:`bk:no:${o.id}`}]]} });
+}
 async function putImage(env, req, key, max) {
   if (num(req.headers.get('content-length'), 0) > max) return { err: json(413, { error: 'Gambar terlalu besar' }) };
   const buf = await req.arrayBuffer();
@@ -142,6 +151,11 @@ async function admin(req, env, path, m, url) {
     const f = await q1(env, 'SELECT COUNT(*) c, COALESCE(SUM(downloads),0) d FROM files');
     return json(200, { revenue: p.t, paidOrders: p.c, pending: st.filter(s => s === 'pending' || s === 'proof').length, awaitingConfirm: st.filter(s => s === 'proof').length, files: f.c, downloads: f.d });
   }
+  if ((x = path.match(/^\/api\/admin\/files\/([a-f0-9]{10})\/icon$/)) && m === 'POST') {
+    const f = await q1(env, 'SELECT id FROM files WHERE id=?', x[1]); if (!f) return json(404,{error:'File tidak ditemukan'});
+    const r = await putImage(env, req, 'i:'+x[1], 2*1048576); if (r.err) return r.err;
+    const v=Date.now(); await qr(env,'UPDATE files SET icon=? WHERE id=?',v,x[1]); return json(200,{ok:1,iconUrl:`/api/file-icon/${x[1]}?v=${v}`});
+  }
   if (m === 'GET' && path === '/api/admin/files') return json(200, (await qa(env, 'SELECT * FROM files ORDER BY created_at DESC')).map(adminFile));
   if (m === 'POST' && path === '/api/admin/files') {
     const max = num(env.MAX_MB, 100) * 1048576, id = rhex(5), name = clean(req.headers.get('x-filename')), ext = (name.match(/\.[^.]+$/) || [''])[0].toLowerCase();
@@ -158,7 +172,7 @@ async function admin(req, env, path, m, url) {
   }
   if ((x = path.match(/^\/api\/admin\/files\/([a-f0-9]{10})$/))) {
     const f = await q1(env, 'SELECT * FROM files WHERE id = ?', x[1]); if (!f) return json(404, { error: 'Tidak ditemukan' });
-    if (m === 'DELETE') { await qr(env, 'DELETE FROM files WHERE id = ?', f.id); await dropChunks(env, f.id, f.chunks); return json(200, { ok: 1 }); }
+    if (m === 'DELETE') { await qr(env, 'DELETE FROM files WHERE id = ?', f.id); await dropChunks(env, f.id, f.chunks); await env.KV.delete('i:'+f.id); return json(200, { ok: 1 }); }
     if (m === 'PATCH') {
       const b = await readJSON(req); if (!b) return json(400, { error: 'Permintaan tidak valid' });
       const title = typeof b.title === 'string' && b.title.trim() ? b.title.trim().slice(0, 100) : f.title;
@@ -225,6 +239,22 @@ export default {
         const t = rhex(24); await env.KV.put('s:' + t, '1', { expirationTtl: 43200 });
         return json(200, { ok: 1 }, { 'Set-Cookie': `sid=${t}; Path=/; HttpOnly; SameSite=Strict; Max-Age=43200${url.protocol === 'https:' ? '; Secure' : ''}` });
       }
+      if (m === 'POST' && path === '/api/telegram/webhook') {
+        const secret = req.headers.get('x-telegram-bot-api-secret-token');
+        if (!env.TELEGRAM_WEBHOOK_SECRET || secret !== env.TELEGRAM_WEBHOOK_SECRET) return json(403,{error:'Forbidden'});
+        const update = await readJSON(req), cb = update && update.callback_query;
+        if (cb && cb.data && cb.data.startsWith('bk:')) {
+          const parts=cb.data.split(':'), action=parts[1], id=parts[2];
+          const o=await q1(env,'SELECT * FROM orders WHERE id=?',id);
+          if (!o) await telegram(env,'answerCallbackQuery',{callback_query_id:cb.id,text:'Pesanan tidak ditemukan'});
+          else if (action==='ok' && o.status!=='paid') { await qr(env,"UPDATE orders SET status='paid',paid_at=? WHERE id=?",Date.now(),id); await telegram(env,'answerCallbackQuery',{callback_query_id:cb.id,text:'Pembayaran disetujui'}); await telegram(env,'editMessageReplyMarkup',{chat_id:cb.message.chat.id,message_id:cb.message.message_id,reply_markup:{inline_keyboard:[]}}); await telegram(env,'sendMessage',{chat_id:env.TELEGRAM_CHAT_ID,text:`Pembayaran ${id} disetujui. Akses unduhan sudah aktif.`}); }
+          else if (action==='no' && o.status!=='paid') { await qr(env,"UPDATE orders SET status='rejected' WHERE id=?",id); await telegram(env,'answerCallbackQuery',{callback_query_id:cb.id,text:'Pesanan ditolak'}); await telegram(env,'editMessageReplyMarkup',{chat_id:cb.message.chat.id,message_id:cb.message.message_id,reply_markup:{inline_keyboard:[]}}); }
+          else await telegram(env,'answerCallbackQuery',{callback_query_id:cb.id,text:'Pesanan sudah diproses'});
+        }
+        return json(200,{ok:true});
+      }
+      if (m === 'GET' && (x = path.match(/^\/api\/file-icon\/([a-f0-9]{10})$/))) return sendImage(env,'i:'+x[1]);
+      if (m === 'GET' && (x = path.match(/^\/file\/([a-f0-9]{10})$/))) return Response.redirect(new URL('/?file='+x[1]+'#file-'+x[1],url),302);
       if (path.startsWith('/api/admin/')) {
         const c = /(?:^|; )sid=([a-f0-9]{48})/.exec(req.headers.get('cookie') || '');
         if (!c || !(await env.KV.get('s:' + c[1]))) return json(401, { error: 'Silakan login' });
@@ -258,6 +288,7 @@ export default {
           if ((await bump(env, 'p:' + ip, 600000)) > 20) return json(429, { error: 'Terlalu banyak unggahan' });
           const r = await putImage(env, req, 'p:' + o.id, 3 * 1048576); if (r.err) return r.err;
           await qr(env, 'UPDATE orders SET proof = 1 WHERE id = ?', o.id);
+          await telegramOrder(env, o);
           return json(200, orderView({ ...o, proof: 1 }, await settings(env), env));
         }
       }

@@ -52,3 +52,22 @@ QRIS statis tidak terverifikasi otomatis. Cocokkan nominal sebelum konfirmasi.
 
 ## Struktur
 `worker.js` (API) · `schema.sql` (tabel D1) · `wrangler.toml` (binding DB, KV, ASSETS) · `public/` (situs, admin, `_headers`)
+
+
+## Revisi fitur
+- Tampilan admin dan toko dirapikan untuk layar ponsel.
+- Admin dapat mengunggah ikon file PNG/JPG/WEBP (maks. 2 MiB).
+- Setiap file memiliki tautan berbagi `/file/ID`.
+- Bukti pembayaran yang masuk dapat mengirim notifikasi ke Telegram dengan tombol Setujui/Tolak.
+
+### Migrasi database untuk instalasi yang sudah berjalan
+Jalankan `migration-0002.sql` sekali melalui D1 > Console. Jangan jalankan ulang karena perintah `ALTER TABLE` menambah kolom.
+
+### Telegram bot
+1. Buat bot melalui `@BotFather`, simpan token.
+2. Dapatkan chat ID admin (mulai chat bot, lalu gunakan layanan/API Telegram untuk mengetahui chat ID).
+3. Set secrets pada Worker: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `TELEGRAM_WEBHOOK_SECRET`.
+4. Daftarkan webhook ke URL `https://berkasku.xyzh.workers.dev/api/telegram/webhook` dengan secret token yang sama. Gunakan metode `setWebhook` Telegram dan isi `secret_token`.
+5. Tombol Telegram hanya mengubah status pesanan. Tetap periksa bukti transfer terlebih dahulu sebelum menekan Setujui.
+
+Push notification layar HP belum diaktifkan dalam build ini. Itu memerlukan service worker, kunci VAPID, penyimpanan subscription, dan endpoint push; jangan menjanjikan notifikasi layar kunci sampai komponen tersebut dikonfigurasi dan diuji. Website dapat ditambahkan ke layar utama sebagai PWA pada tahap berikutnya.
