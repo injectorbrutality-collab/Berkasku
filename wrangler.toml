@@ -13,12 +13,12 @@ run_worker_first = ["/api/*", "/download/*", "/free/*"]
 [[d1_databases]]
 binding = "DB"
 database_name = "berkasku"
-database_id = "GANTI_DENGAN_ID_D1"
+database_id = "991e7199-c773-47f6-8dc7-c59da9a7a94d"
 
 # KV: isi file (potongan), bukti bayar, gambar QRIS, sesi admin, pembatas laju
 [[kv_namespaces]]
 binding = "KV"
-id = "GANTI_DENGAN_ID_KV"
+id = "1f0d1612841a4b039ab27056534c390e"
 
 [vars]
 MAX_MB = "100"
