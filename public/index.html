@@ -227,7 +227,7 @@ function vHome(){
   top();
   var wk=FILES.filter(function(f){return Date.now()-f.ts<6048e5}).length,cs=cats(),ks=Object.keys(cs),names=ks.slice(0,3).map(function(k){return LBL[k]||k}).join(' • ');
   $('m').innerHTML='<label class="search">'+I.search+'<input id="hq" type="search" placeholder="Cari file, ebook, dokumen…" aria-label="Cari file" value="'+esc(q)+'"><a class="flt" href="#latest" aria-label="Filter">'+I.sliders+'</a></label>'+
-   '<section class="banner">'+ART+'<span class="bd">'+I.shieldCk+'PEMBAYARAN AMAN</span><h2>Pembayaran Aman<br>&amp; Terlindung</h2><p>Tanpa Login • QRIS '+I.qrS+'</p><span class="safe">Aman <i>'+I.check+'</i></span></section>'+
+   '<section class="banner">'+ART+'<span class="bd">'+I.shieldCk+'TRANSAKSI TERJAMIN</span><h2>File Original<br>&amp; Terverifikasi</h2><p>Tanpa Login • QRIS '+I.qrS+'</p><span class="safe">Aman <i>'+I.check+'</i></span></section>'+
    '<div class="tiles"><div class="tile"><span class="tb g">'+I.files+'</span><div><small>File Tersedia</small><b>'+FILES.length+' File</b><em>+'+wk+' minggu ini '+I.trend+'</em></div></div>'+
    '<div class="tile"><span class="tb n">'+I.folderG+'</span><div><small>Kategori</small><b>'+ks.length+' Kategori</b><span class="s">'+esc(names||'-')+'</span></div></div></div>'+
    '<div class="sec"><h2>Daftar File</h2><a class="all" href="#latest">Lihat Semua '+I.arrow+'</a></div><div id="hl"></div>'+
@@ -262,11 +262,11 @@ function vFile(id){
   top();
   $('m').innerHTML='<div class="card"><div class="row"><span class="th">'+cover(f)+'</span><div><h2 id="fn"></h2><span class="tag">'+esc(LBL[f.c]||f.c)+'</span></div></div><div class="price">'+esc(money(f.p))+'</div>'+
    '<dl><dt>Ukuran</dt><dd>'+esc(size(f.s))+'</dd><dt>Diunggah</dt><dd>'+esc(ago(f.ts))+'</dd><dt>Diunduh</dt><dd>'+f.d.toLocaleString('id-ID')+'×</dd><dt>Deskripsi</dt><dd id="fd"></dd></dl>'+
-   '<button class="btn alt" id="share" type="button">Bagikan file</button><button class="btn" id="buy" type="button"></button><div id="bf" hidden><p class="msg">Lanjutkan tanpa mengisi nama, WhatsApp, atau email.</p><button class="btn dark" id="bgo" type="button">Buat pesanan</button></div><p class="msg" id="be" role="alert"></p></div>';
+   '<button class="btn alt" id="share" type="button">Bagikan file</button><button class="btn" id="buy" type="button"></button><div id="bf" hidden><p class="msg">Silahkan lanjut download untuk mendapatkan item.</p><button class="btn dark" id="bgo" type="button">Buat pesanan</button></div><p class="msg" id="be" role="alert"></p></div>';
   $('fn').textContent=f.title;$('fd').textContent=f.x;$('share').onclick=function(){var u=location.origin+'/file/'+f.id;if(navigator.share)navigator.share({title:f.title,url:u}).catch(function(){});else if(navigator.clipboard)navigator.clipboard.writeText(u).then(function(){alert('Link berhasil disalin')});else prompt('Salin link file',u)};
   var b=$('buy'),bf=$('bf'),er=$('be');
   if(f.p<=0){b.textContent='Unduh gratis';b.onclick=function(){location.href='/free/'+f.id};return}
-  b.textContent='Beli dengan QRIS';b.onclick=function(){bf.hidden=false;b.hidden=true};
+  b.textContent='Downlod Sekarang';b.onclick=function(){bf.hidden=false;b.hidden=true};
   $('bgo').onclick=function(){var btn=this;
     btn.disabled=true;api('/api/orders',{fileId:f.id}).then(function(o){remember(o);location.hash='order-'+o.id}).catch(function(e){er.textContent=e.message}).then(function(){btn.disabled=false})};
 }
