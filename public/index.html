@@ -125,9 +125,9 @@ function nav(on){
   var L=[['home','Beranda','home'],['latest','File','file'],['kategori','Kategori','folderN'],['pesanan','Pesanan','key'],['bantuan','Bantuan','gear']];
   $('nav').innerHTML=L.map(function(x){return '<a href="#'+x[0]+'" class="'+(x[0]===on?'on':'')+'">'+I[x[2]]+'<span>'+x[1]+'</span></a>'}).join('');
 }
-function icoHTML(c,u){var k=CAT[c]||CAT.Other;if(u)return '<span class="ico" style="background:'+k.bg+';overflow:hidden"><img src="'+esc(u)+'" alt="" style="width:100%;height:100%;object-fit:cover"></span>';return '<span class="ico" style="background:'+k.bg+'">'+k.svg+'</span>'}
+function icoHTML(c){var k=CAT[c]||CAT.Other;return '<span class="ico" style="background:'+k.bg+'">'+k.svg+'</span>'}
 function item(f){
-  return '<a class="item" href="#file-'+f.id+'">'+icoHTML(f.c,f.icon)+'<span class="mid"><b>'+esc(f.title)+'</b><small>'+I.lockS+esc(LBL[f.c]||f.c)+' • '+esc(money(f.p))+I.lockS+'</small></span><span class="dots">'+I.dots+'</span></a>';
+  return '<a class="item" href="#file-'+f.id+'">'+icoHTML(f.c)+'<span class="mid"><b>'+esc(f.title)+'</b><small>'+I.lockS+esc(LBL[f.c]||f.c)+' • '+esc(money(f.p))+I.lockS+'</small></span><span class="dots">'+I.dots+'</span></a>';
 }
 function list(arr){return arr.length?arr.map(item).join(''):'<p class="empty">Tidak ada file yang cocok.</p>'}
 function match(f){return f.title.toLowerCase().indexOf(q.toLowerCase())>-1||f.n.toLowerCase().indexOf(q.toLowerCase())>-1}
@@ -174,13 +174,14 @@ function vFile(id){
   top('Detail File',LBL[f.c]||f.c,true);
   $('m').innerHTML='<div class="card"><div class="row">'+(f.icon?'<img src="'+esc(f.icon)+'" alt="Ikon file" style="width:58px;height:58px;object-fit:cover;border-radius:14px">':icoHTML(f.c))+'<div><h2 id="fn"></h2><span class="tag">'+esc(LBL[f.c]||f.c)+'</span></div></div><div class="price">'+esc(money(f.p))+'</div>'+
    '<dl><dt>Ukuran</dt><dd>'+esc(size(f.s))+'</dd><dt>Diunggah</dt><dd>'+esc(ago(f.ts))+'</dd><dt>Diunduh</dt><dd>'+f.d.toLocaleString('id-ID')+'×</dd><dt>Deskripsi</dt><dd id="fd"></dd></dl>'+
-   '<button class="btn" id="share" type="button">Bagikan file</button><button class="btn" id="buy" type="button"></button><div id="bf" hidden><p class="msg">Lanjutkan download aplikasi dengan cara buat pesanan.</p><button class="btn dark" id="bgo" type="button">Buat pesanan</button></div><p class="msg" id="be" role="alert"></p></div>';
+   '<button class="btn" id="share" type="button">Bagikan file</button><button class="btn" id="buy" type="button"></button><div id="bf" hidden><input class="in" id="bn" placeholder="Nama Anda" maxlength="60" autocomplete="name"><input class="in" id="bc" placeholder="WhatsApp atau email" maxlength="80"><button class="btn dark" id="bgo" type="button">Buat pesanan</button></div><p class="msg" id="be" role="alert"></p></div>';
   $('fn').textContent=f.title;$('fd').textContent=f.x;$('share').onclick=function(){var u=location.origin+'/file/'+f.id;if(navigator.share)navigator.share({title:f.title,url:u}).catch(function(){});else if(navigator.clipboard)navigator.clipboard.writeText(u).then(function(){alert('Link berhasil disalin')});else prompt('Salin link file',u)};
   var b=$('buy'),bf=$('bf'),er=$('be');
   if(f.p<=0){b.textContent='Unduh gratis';b.onclick=function(){location.href='/free/'+f.id};return}
-  b.textContent='Beli dengan QRIS';b.onclick=function(){bf.hidden=false;b.hidden=true};
-  $('bgo').onclick=function(){var btn=this;
-    btn.disabled=true;api('/api/orders',{fileId:f.id}).then(function(o){remember(o);location.hash='order-'+o.id}).catch(function(e){er.textContent=e.message}).then(function(){btn.disabled=false})};
+  b.textContent='Beli dengan QRIS';b.onclick=function(){bf.hidden=false;b.hidden=true;$('bn').focus()};
+  $('bgo').onclick=function(){var n=$('bn').value.trim(),c=$('bc').value.trim(),btn=this;
+    if(!n||!c){er.textContent='Isi nama dan kontak (WhatsApp atau email).';return}
+    btn.disabled=true;api('/api/orders',{fileId:f.id,buyer:n,contact:c}).then(function(o){remember(o);location.hash='order-'+o.id}).catch(function(e){er.textContent=e.message}).then(function(){btn.disabled=false})};
 }
 function vOrder(id){
   top('Pesanan Anda','Bayar lalu unduh file',true);
@@ -212,7 +213,7 @@ function vPes(){
 }
 function vBant(){
   top('Bantuan','Cara membeli di '+SET.siteName,true);
-  $('m').innerHTML='<div class="card"><h2>Cara membeli</h2><ol class="steps"><li>Pilih file dan lihat harganya.</li><li>Tekan Beli dengan QRIS, lalu Buat pesanan (tanpa isi data).</li><li>Scan QRIS dan bayar tepat sesuai harga file. Tidak ada biaya tambahan.</li><li>Kirim bukti pembayaran.</li><li>Setelah dikonfirmasi penjual, tombol unduh terbuka.</li></ol><p class="msg" id="hc"></p></div>';
+  $('m').innerHTML='<div class="card"><h2>Cara membeli</h2><ol class="steps"><li>Pilih file dan lihat harganya.</li><li>Isi nama dan kontak, lalu buat pesanan.</li><li>Scan QRIS dan bayar tepat sesuai harga file. Tidak ada biaya tambahan.</li><li>Kirim bukti pembayaran.</li><li>Setelah dikonfirmasi penjual, tombol unduh terbuka.</li></ol><p class="msg" id="hc"></p></div>';
   $('hc').textContent=SET.contact?'Kontak penjual: '+SET.contact:'';
 }
 function route(){
