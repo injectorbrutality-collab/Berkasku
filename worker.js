@@ -200,7 +200,12 @@ async function admin(req, env, path, m, url) {
       const desc = typeof b.description === 'string' ? b.description.replace(/\r\n?/g, '\n').slice(0, 3000) : f.description;
       const price = b.price !== undefined ? Math.max(0, Math.min(100000000, num(b.price, 0))) : f.price;
       const vis = typeof b.visible === 'boolean' ? (b.visible ? 1 : 0) : f.visible;
-      await qr(env, 'UPDATE files SET title=?, description=?, price=?, visible=? WHERE id=?', title, desc, price, vis, f.id);
+      let dl = null; // null = biarkan hitungan yang ada
+      if (b.downloads !== undefined) {
+        if (!/^\d{1,9}$/.test(String(b.downloads))) return json(400, { error: 'Jumlah unduhan harus angka bulat, minimal 0' });
+        dl = Number(b.downloads);
+      }
+      await qr(env, 'UPDATE files SET title=?, description=?, price=?, visible=?, downloads=COALESCE(?, downloads) WHERE id=?', title, desc, price, vis, dl, f.id);
       return json(200, adminFile(await q1(env, 'SELECT * FROM files WHERE id = ?', f.id)));
     }
   }
