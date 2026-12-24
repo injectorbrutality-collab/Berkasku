@@ -186,7 +186,7 @@ async function admin(req, env, path, m, url) {
     try { r = await storeBody(env, id, req.body, max); }
     catch (e) { return json(e.code || 400, { error: e.code === 413 ? 'File terlalu besar (maks ' + num(env.MAX_MB, 100) + ' MB)' : 'Unggahan gagal' }); }
     const rec = { id, title: dec(req.headers.get('x-title')).slice(0, 100) || name, name, category: catOf(ext), size: r.size, chunks: r.chunks,
-      price: Math.max(0, Math.min(100000000, num(req.headers.get('x-price'), 0))), downloads: 0, created_at: Date.now(), description: dec(req.headers.get('x-description')).slice(0, 500), visible: 1 };
+      price: Math.max(0, Math.min(100000000, num(req.headers.get('x-price'), 0))), downloads: 0, created_at: Date.now(), description: dec(req.headers.get('x-description')).replace(/\r\n?/g, '\n').slice(0, 3000), visible: 1 };
     await qr(env, 'INSERT INTO files (id,title,name,category,size,chunks,price,downloads,created_at,description,visible) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
       rec.id, rec.title, rec.name, rec.category, rec.size, rec.chunks, rec.price, 0, rec.created_at, rec.description, 1);
     return json(201, adminFile(rec));
@@ -197,7 +197,7 @@ async function admin(req, env, path, m, url) {
     if (m === 'PATCH') {
       const b = await readJSON(req); if (!b) return json(400, { error: 'Permintaan tidak valid' });
       const title = typeof b.title === 'string' && b.title.trim() ? b.title.trim().slice(0, 100) : f.title;
-      const desc = typeof b.description === 'string' ? b.description.slice(0, 500) : f.description;
+      const desc = typeof b.description === 'string' ? b.description.replace(/\r\n?/g, '\n').slice(0, 3000) : f.description;
       const price = b.price !== undefined ? Math.max(0, Math.min(100000000, num(b.price, 0))) : f.price;
       const vis = typeof b.visible === 'boolean' ? (b.visible ? 1 : 0) : f.visible;
       await qr(env, 'UPDATE files SET title=?, description=?, price=?, visible=? WHERE id=?', title, desc, price, vis, f.id);
@@ -221,7 +221,7 @@ async function admin(req, env, path, m, url) {
   if (path === '/api/admin/settings') {
     if (m === 'PUT') {
       const b = await readJSON(req); if (!b) return json(400, { error: 'Permintaan tidak valid' });
-      for (const k of ['siteName', 'payNote', 'contact']) if (typeof b[k] === 'string') await setSetting(env, k, b[k].trim().slice(0, k === 'payNote' ? 400 : 80));
+      for (const k of ['siteName', 'payNote', 'contact']) if (typeof b[k] === 'string') await setSetting(env, k, b[k].replace(/\r\n?/g, '\n').trim().slice(0, k === 'payNote' ? 1000 : 80));
       const s = await settings(env); if (!s.siteName) await setSetting(env, 'siteName', 'Berkasku');
     }
     const s = await settings(env);
