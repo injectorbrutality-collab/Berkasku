@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#f7f5f0">
 <meta name="description" content="Toko file digital aman dan praktis. Pilih file, bayar lewat QRIS tanpa login, lalu unduh langsung setelah konfirmasi.">
 <title>Berkasku – Toko File Digital</title>
@@ -1327,6 +1327,19 @@ main {
 @media (min-width: 768px) {
   .toast { bottom: 28px; }
 }
+
+/* ---------- Kunci layar: halaman tidak bisa digeser ke samping / di-zoom ---------- */
+html { overflow-x: hidden; }
+body { overflow-x: clip; }
+html, body { max-width: 100%; overscroll-behavior: none; touch-action: pan-y; }
+/* iPhone otomatis zoom (lalu layar bisa digeser) bila huruf input < 16px */
+@media (pointer: coarse) {
+  input, select, textarea { font-size: 16px !important; }
+}
+/* Teks panjang (nama file, email, link) turun baris, tidak melebarkan halaman */
+body { overflow-wrap: anywhere; }
+.order-list > *, .help-grid > *, .detail-grid > *, .file-grid > *, .order-wrap, .order-wrap > *, .steps-list span { min-width: 0; }
+.chips { flex-wrap: wrap; overflow-x: visible; }
 </style>
 </head>
 <body>
@@ -1893,6 +1906,12 @@ main {
     route();
   });
 })();
+</script>
+<script>
+/* Safari iPhone mengabaikan user-scalable=no, jadi cubit-zoom dicegah di sini */
+['gesturestart','gesturechange'].forEach(function (t) {
+  document.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false });
+});
 </script>
 </body>
 </html>

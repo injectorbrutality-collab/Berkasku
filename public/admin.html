@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="robots" content="noindex">
 <title>Panel Admin – Berkasku</title>
 <style>
@@ -725,6 +725,19 @@ td.num { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowr
   text-align: center;
 }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ---------- Kunci layar: halaman tidak bisa digeser ke samping / di-zoom ---------- */
+html { overflow-x: hidden; }
+body { overflow-x: clip; }
+html, body { max-width: 100%; overscroll-behavior: none; touch-action: pan-y; }
+/* iPhone otomatis zoom (lalu layar bisa digeser) bila huruf input < 16px */
+@media (pointer: coarse) {
+  input, select, textarea { font-size: 16px !important; }
+}
+/* Teks panjang (nama file, email, link) turun baris, tidak melebarkan halaman */
+body { overflow-wrap: anywhere; }
+table { overflow-wrap: normal; }
+#app > *, .order-cards > *, .order-card-head > b, .settings-grid > *, .modal-card, .modal-head > * { min-width: 0; }
 </style>
 </head>
 <body>
@@ -1470,6 +1483,12 @@ function vSettings(m) {
 }
 
 api('/api/admin/me').then(showApp).catch(showLogin);
+</script>
+<script>
+/* Safari iPhone mengabaikan user-scalable=no, jadi cubit-zoom dicegah di sini */
+['gesturestart','gesturechange'].forEach(function (t) {
+  document.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false });
+});
 </script>
 </body>
 </html>
