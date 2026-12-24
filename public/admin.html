@@ -1309,6 +1309,14 @@ function vFiles(m) {
       var prLbl = h('div', { class: 'field-hint', text: money(x.price) });
       prEdit.addEventListener('input', function() { prLbl.textContent = money(Math.max(0, parseInt(prEdit.value, 10) || 0)); });
       var descEdit = makeDescEditor(x.description || '', 'Tulis deskripsi produk…', 4);
+      var savedDl = String(x.downloads);
+      var dlEdit = h('input', { class: 'input', type: 'number', min: '0', step: '1', inputmode: 'numeric', value: savedDl });
+      var dlLbl = h('div', { class: 'field-hint' });
+      var dlChip = h('span');
+      var showDl = function(v) { dlLbl.textContent = 'Tampil di toko: Diunduh ' + (parseInt(v, 10) || 0).toLocaleString('id-ID') + '×'; };
+      showDl(savedDl);
+      dlChip.textContent = '• ' + savedDl + ' unduhan';
+      dlEdit.addEventListener('input', function() { showDl(dlEdit.value); });
       var saveMsg = h('span', { class: 'msg', style: 'margin:0' });
       var saveBtn = h('button', { type: 'button', class: 'btn sm', text: 'Simpan Perubahan' });
 
@@ -1316,15 +1324,19 @@ function vFiles(m) {
         saveBtn.disabled = true;
         saveMsg.className = 'msg';
         saveMsg.textContent = 'Menyimpan…';
-        api('/api/admin/files/' + x.id, {
-          method: 'PATCH',
-          json: {
-            title: tiEdit.value.trim(),
-            price: prEdit.value,
-            description: descEdit.textarea.value.replace(/\r\n?/g, '\n'),
-            visible: visChk.checked
-          }
-        }).then(function() {
+        var data = {
+          title: tiEdit.value.trim(),
+          price: prEdit.value,
+          description: descEdit.textarea.value.replace(/\r\n?/g, '\n'),
+          visible: visChk.checked
+        };
+        // Kirim hanya bila diubah, agar unduhan baru dari pembeli tidak tertimpa
+        if (dlEdit.value !== savedDl) data.downloads = dlEdit.value;
+        api('/api/admin/files/' + x.id, { method: 'PATCH', json: data }).then(function(r) {
+          savedDl = String(r.downloads);
+          dlEdit.value = savedDl;
+          showDl(savedDl);
+          dlChip.textContent = '• ' + savedDl + ' unduhan';
           saveMsg.className = 'msg ok';
           saveMsg.textContent = 'Tersimpan';
           toast('Perubahan file disimpan');
@@ -1360,14 +1372,15 @@ function vFiles(m) {
             h('div', { class: 'file-chips' }, [
               h('span', { class: 'badge neutral', text: CAT_LABEL[x.category] || x.category }),
               h('span', { text: sz(x.size) }),
-              h('span', { text: '• ' + x.downloads + ' unduhan' }),
+              dlChip,
               h('span', { class: 'file-orig-name', text: '• ' + x.name })
             ]),
             h('label', { class: 'switch' }, [visChk, 'Tampil di toko'])
           ]),
           h('div', { class: 'form-grid two', style: 'margin-bottom:14px' }, [
             h('div', { class: 'field' }, [h('label', { class: 'field-label', text: 'Judul Produk' }), tiEdit]),
-            h('div', { class: 'field' }, [h('label', { class: 'field-label', text: 'Harga (Rp)' }), prEdit, prLbl])
+            h('div', { class: 'field' }, [h('label', { class: 'field-label', text: 'Harga (Rp)' }), prEdit, prLbl]),
+            h('div', { class: 'field' }, [h('label', { class: 'field-label', text: 'Jumlah Diunduh' }), dlEdit, dlLbl])
           ]),
           descEdit.el,
           h('div', { class: 'card-actions-bar' }, [
