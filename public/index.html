@@ -416,6 +416,16 @@ main {
   color: #fff;
 }
 
+.cs { margin-bottom: 16px; }
+.cs-log { display: flex; flex-direction: column; gap: 8px; max-height: 320px; overflow-y: auto; margin: 12px 0; }
+.cs-msg { max-width: 85%; padding: 9px 13px; border-radius: 14px; font-size: 14px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cs-msg.assistant { align-self: flex-start; background: #eef2fb; color: #0b1945; }
+.cs-msg.user { align-self: flex-end; background: #0b1945; color: #fff; }
+.cs-form { display: flex; gap: 8px; }
+.cs-form input { flex: 1; min-width: 0; font-size: 16px; padding: 10px 14px; border: 1px solid #d9d3c4; border-radius: 999px; }
+.cs-form button { border: 0; border-radius: 999px; padding: 0 18px; background: #0b1945; color: #fff; font-weight: 700; }
+.cs-form button:disabled { opacity: .5; }
+
 .hero p {
   margin: 0;
   font-size: 14px;
@@ -1845,6 +1855,11 @@ body { overflow-wrap: anywhere; }
   function vBant(){
     $('m').innerHTML='<div class="container">'+
       '<div class="page-head"><h1>Bantuan</h1><p>Panduan singkat cara membeli dan mengunduh file di '+esc(SET.siteName)+'.</p></div>'+
+      '<section class="card cs">'+
+        '<h2>Tanya CS AI</h2>'+
+        '<div class="cs-log" id="cl" aria-live="polite"></div>'+
+        '<form class="cs-form" id="cf"><input id="ci" maxlength="500" placeholder="Tulis pertanyaan…" aria-label="Pertanyaan" autocomplete="off"><button id="cb">Kirim</button></form>'+
+      '</section>'+
       '<div class="help-grid">'+
         '<section class="card">'+
           '<h2>Cara Membeli</h2>'+
@@ -1864,6 +1879,31 @@ body { overflow-wrap: anywhere; }
       '</div>'+
     '</div>';
     $('hc').textContent=SET.contact?'Hubungi penjual: '+SET.contact:'Penjual belum menambahkan kontak bantuan.';
+    csDraw();
+    $('cf').onsubmit=function(e){
+      e.preventDefault();
+      var v=$('ci').value.trim();
+      if(!v||csBusy)return;
+      $('ci').value='';csErr='';csBusy=true;
+      csHist.push({role:'user',content:v});csDraw();
+      api('/api/chat',{messages:csHist.slice(-6)}).then(function(r){
+        if(!r.reply)throw new Error(r.error);
+        csHist.push({role:'assistant',content:r.reply});
+      }).catch(function(e){csHist.pop();csErr=(e&&e.message)||'Gagal mengirim. Coba lagi.';if($('ci'))$('ci').value=v})
+      .then(function(){csBusy=false;csDraw()});
+    };
+  }
+  var csHist=[],csBusy=false,csErr='';
+  function csDraw(){
+    var l=$('cl');if(!l)return;
+    l.textContent='';
+    function add(c,t){var d=document.createElement('div');d.className='cs-msg '+c;d.textContent=t;l.appendChild(d)}
+    add('assistant','Halo! Ada yang bisa dibantu? Saya asisten AI, jawaban bisa saja keliru.');
+    csHist.forEach(function(m){add(m.role,m.content)});
+    if(csBusy)add('assistant','Sedang mengetik…');
+    if(csErr)add('assistant',csErr);
+    $('cb').disabled=csBusy;
+    l.scrollTop=l.scrollHeight;
   }
 
   function route(){
