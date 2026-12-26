@@ -24,3 +24,5 @@ id = "1f0d1612841a4b039ab27056534c390e"
 MAX_MB = "100"
 ORDER_EXPIRY_MIN = "120"
 MAX_DOWNLOADS = "5"
+[ai]
+binding = "AI"
