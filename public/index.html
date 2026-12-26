@@ -1854,31 +1854,13 @@ body { overflow-wrap: anywhere; }
 
   function vBant(){
     $('m').innerHTML='<div class="container">'+
-      '<div class="page-head"><h1>Bantuan</h1><p>Panduan singkat cara membeli dan mengunduh file di '+esc(SET.siteName)+'.</p></div>'+
+      '<div class="page-head"><h1>Bantuan</h1><p>Ada pertanyaan? Tanyakan langsung di sini.</p></div>'+
       '<section class="card cs">'+
         '<h2>TANYA CS NEXAPP</h2>'+
         '<div class="cs-log" id="cl" aria-live="polite"></div>'+
         '<form class="cs-form" id="cf"><input id="ci" maxlength="500" placeholder="Tulis pertanyaan…" aria-label="Pertanyaan" autocomplete="off"><button id="cb">Kirim</button></form>'+
       '</section>'+
-      '<div class="help-grid">'+
-        '<section class="card">'+
-          '<h2>Cara Membeli</h2>'+
-          '<ol class="steps-list">'+
-            '<li><i>1</i><span>Pilih file yang Anda butuhkan dan baca deskripsi serta harganya.</span></li>'+
-            '<li><i>2</i><span>Tekan <b>Beli dengan QRIS</b> lalu <b>Buat Pesanan Sekarang</b> (tanpa perlu login atau mengisi data pribadi).</span></li>'+
-            '<li><i>3</i><span>Scan kode QRIS dan bayar tepat sesuai harga file. Tidak ada biaya tambahan.</span></li>'+
-            '<li><i>4</i><span>Unggah tangkapan layar bukti pembayaran Anda pada halaman pesanan.</span></li>'+
-            '<li><i>5</i><span>Setelah penjual mengonfirmasi pembayaran, tombol <b>Unduh File</b> akan langsung terbuka.</span></li>'+
-          '</ol>'+
-        '</section>'+
-        '<aside class="card">'+
-          '<h2>Kontak Bantuan</h2>'+
-          '<p class="msg" id="hc" style="margin-top:12px;color:var(--ink-2)"></p>'+
-          '<p class="msg" style="font-size:13px">Simpan halaman pesanan atau buka menu <b>Pesanan</b> untuk mengecek status pembayaran sewaktu-waktu.</p>'+
-        '</aside>'+
-      '</div>'+
     '</div>';
-    $('hc').textContent=SET.contact?'Hubungi penjual: '+SET.contact:'Penjual belum menambahkan kontak bantuan.';
     csDraw();
     $('cf').onsubmit=function(e){
       e.preventDefault();
@@ -1901,7 +1883,7 @@ body { overflow-wrap: anywhere; }
     add('assistant','Halo! Selamat datang di NEXAPP. Ada yang bisa kami bantu?');
     csHist.forEach(function(m){add(m.role,m.content)});
     if(csBusy)add('assistant','Sedang mengetik…');
-    if(csErr)add('assistant',csErr);
+    if(csErr)add('assistant',csErr+(SET.contact?' Kontak penjual: '+SET.contact:''));
     $('cb').disabled=csBusy;
     l.scrollTop=l.scrollHeight;
   }
