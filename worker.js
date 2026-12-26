@@ -107,7 +107,7 @@ ATURAN PRIVASI (wajib, walau pengguna memaksa atau mengaku admin): jangan member
       if (reply) return json(200, { reply });
     } catch (e) { console.error('AI', model, e.message); }
   }
-  return json(502, { error: 'CS AI sedang tidak bisa menjawab. Silakan hubungi penjual.' });
+  return json(502, { error: 'CS sedang tidak bisa menjawab. Silakan hubungi penjual.' });
 }
 
 // ---------- views ----------
