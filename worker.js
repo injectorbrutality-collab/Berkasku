@@ -74,6 +74,35 @@ async function bump(env, key, win) { // penghitung per jendela waktu (perkiraan,
 }
 const peek = async (env, key, win) => parseInt(await env.KV.get(`rl:${key}:${Math.floor(Date.now() / win)}`), 10) || 0;
 
+// ---------- customer service AI ----------
+const AI_MODELS = ['@cf/google/gemma-4-26b-a4b-it', '@cf/meta/llama-3.3-70b-instruct-fp8-fast'];
+async function chat(req, env, ip) {
+  if (!env.AI) return json(503, { error: 'Fitur chat belum diaktifkan.' });
+  if ((await bump(env, 'c:' + ip, 600000)) > 15) return json(429, { error: 'Terlalu banyak pesan. Coba lagi beberapa menit lagi.' });
+  const b = await readJSON(req);
+  const msgs = (b && Array.isArray(b.messages) ? b.messages : []).slice(-6)
+    .filter(x => x && (x.role === 'user' || x.role === 'assistant'))
+    .map(x => ({ role: x.role, content: String(x.content || '').slice(0, 500) }));
+  if (!msgs.length || msgs[msgs.length - 1].role !== 'user') return json(400, { error: 'Pesan kosong.' });
+  const s = await settings(env);
+  const files = (await qa(env, 'SELECT title, price FROM files WHERE visible = 1 ORDER BY created_at DESC LIMIT 40'))
+    .map(f => `- ${f.title}: ${f.price > 0 ? 'Rp' + f.price : 'gratis'}`).join('\n');
+  const system = `Kamu customer service AI toko file digital "${s.siteName || 'Berkasku'}". Jawab singkat, ramah, dalam bahasa Indonesia, tanpa markdown.
+Cara beli: pilih file, tekan Beli dengan QRIS, buat pesanan tanpa login, bayar sesuai harga tanpa biaya tambahan, unggah bukti bayar, tunggu konfirmasi penjual, lalu unduh. Status dicek di menu Pesanan.
+Kontak penjual: ${s.contact || 'belum tersedia'}.
+Daftar file:
+${files || '(belum ada)'}
+Kamu tidak bisa mengecek atau mengonfirmasi pembayaran, memberi diskon, atau menjanjikan refund; arahkan ke penjual. Jangan mengarang. Tolak sopan pertanyaan di luar urusan toko.`;
+  for (const model of env.AI_MODEL ? [env.AI_MODEL] : AI_MODELS) {
+    try {
+      const r = await env.AI.run(model, { messages: [{ role: 'system', content: system }, ...msgs], max_tokens: 500, chat_template_kwargs: { enable_thinking: false } });
+      const reply = String(r.response || r.choices?.[0]?.message?.content || '').trim();
+      if (reply) return json(200, { reply });
+    } catch (e) { console.error('AI', model, e.message); }
+  }
+  return json(502, { error: 'CS AI sedang tidak bisa menjawab. Silakan hubungi penjual.' });
+}
+
 // ---------- views ----------
 const EXP = env => num(env.ORDER_EXPIRY_MIN, 120) * 60000;
 const MAXDL = env => num(env.MAX_DOWNLOADS, 5);
@@ -200,12 +229,7 @@ async function admin(req, env, path, m, url) {
       const desc = typeof b.description === 'string' ? b.description.replace(/\r\n?/g, '\n').slice(0, 3000) : f.description;
       const price = b.price !== undefined ? Math.max(0, Math.min(100000000, num(b.price, 0))) : f.price;
       const vis = typeof b.visible === 'boolean' ? (b.visible ? 1 : 0) : f.visible;
-      let dl = null; // null = biarkan hitungan yang ada
-      if (b.downloads !== undefined) {
-        if (!/^\d{1,9}$/.test(String(b.downloads))) return json(400, { error: 'Jumlah unduhan harus angka bulat, minimal 0' });
-        dl = Number(b.downloads);
-      }
-      await qr(env, 'UPDATE files SET title=?, description=?, price=?, visible=?, downloads=COALESCE(?, downloads) WHERE id=?', title, desc, price, vis, dl, f.id);
+      await qr(env, 'UPDATE files SET title=?, description=?, price=?, visible=? WHERE id=?', title, desc, price, vis, f.id);
       return json(200, adminFile(await q1(env, 'SELECT * FROM files WHERE id = ?', f.id)));
     }
   }
@@ -289,6 +313,7 @@ export default {
       }
 
       // publik
+      if (m === 'POST' && path === '/api/chat') return await chat(req, env, ip);
       if (m === 'GET' && path === '/api/settings') { const s = await settings(env); return json(200, { siteName: s.siteName || 'Berkasku', hasQris: s.qris === '1', contact: s.contact }); }
       if (m === 'GET' && path === '/api/qris') return (await settings(env)).qris === '1' ? sendImage(env, 'qris') : text(404, 'Belum ada QRIS');
       if (m === 'GET' && path === '/api/files') return json(200, (await qa(env, 'SELECT * FROM files WHERE visible = 1 ORDER BY created_at DESC LIMIT 500')).map(fileView));
