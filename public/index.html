@@ -1856,7 +1856,7 @@ body { overflow-wrap: anywhere; }
     $('m').innerHTML='<div class="container">'+
       '<div class="page-head"><h1>Bantuan</h1><p>Panduan singkat cara membeli dan mengunduh file di '+esc(SET.siteName)+'.</p></div>'+
       '<section class="card cs">'+
-        '<h2>Tanya CS AI</h2>'+
+        '<h2>TANYA CS NEXAPP</h2>'+
         '<div class="cs-log" id="cl" aria-live="polite"></div>'+
         '<form class="cs-form" id="cf"><input id="ci" maxlength="500" placeholder="Tulis pertanyaan…" aria-label="Pertanyaan" autocomplete="off"><button id="cb">Kirim</button></form>'+
       '</section>'+
@@ -1898,7 +1898,7 @@ body { overflow-wrap: anywhere; }
     var l=$('cl');if(!l)return;
     l.textContent='';
     function add(c,t){var d=document.createElement('div');d.className='cs-msg '+c;d.textContent=t;l.appendChild(d)}
-    add('assistant','Halo! Ada yang bisa dibantu? Saya asisten AI, jawaban bisa saja keliru.');
+    add('assistant','Halo! Selamat datang di NEXAPP. Ada yang bisa kami bantu?');
     csHist.forEach(function(m){add(m.role,m.content)});
     if(csBusy)add('assistant','Sedang mengetik…');
     if(csErr)add('assistant',csErr);
